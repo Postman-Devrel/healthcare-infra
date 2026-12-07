@@ -11,6 +11,7 @@ import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import { BasicTracerProvider, BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
 import { waitUntil } from "@vercel/functions";
+import { loadApmAgent } from "./apm.js";
 import type { Handler } from "./cors.js";
 
 // PHI rule for everything in this file: spans carry only the route template,
@@ -31,6 +32,7 @@ function init(): Telemetry | null {
   if (state !== undefined) return state;
   const licenseKey = process.env.NEW_RELIC_LICENSE_KEY;
   if (!licenseKey) return (state = null);
+  void loadApmAgent();
   try {
     const region = process.env.NEW_RELIC_REGION?.toLowerCase() === "eu" ? "eu" : "us";
     const provider = new BasicTracerProvider({
