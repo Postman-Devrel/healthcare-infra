@@ -45,6 +45,7 @@ function matchRoute(pathname) {
 function loadHandler(file) {
   const out = esbuild.buildSync({
     entryPoints: [file], bundle: true, platform: "node", format: "cjs", write: false, logLevel: "silent",
+    loader: { ".md": "empty" },
   });
   const mod = { exports: {} };
   new Function("require", "module", "exports", out.outputFiles[0].text)(require, mod, mod.exports);
