@@ -17,12 +17,24 @@ Branch: ...  Verified commit: {sha}
 
 State is one of: verified, partly verified, not verified (with the reason).
 
+## Rework rounds
+| Round | What failed | What changed | Commit |
+|---|---|---|---|
+
 ## Review lenses
-| Lens | Finding | What changed |
+| Lens | Severity | Finding | What changed |
+|---|---|---|---|
+| Contract and regression | | | |
+| Privacy and security | | | |
+| Simulation fidelity | | | |
+
+## Delivery files
+| File | What it would do | Needs a yes to apply |
 |---|---|---|
-| Contract and regression | | |
-| Privacy and security | | |
-| Simulation fidelity | | |
+
+## Postman skills
+- Fired: ...
+- Did not fire, and why: ...
 
 ## Not verified
 - ...
