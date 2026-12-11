@@ -12,6 +12,8 @@ scripts:
         const err = pm.response.json().error;
         pm.expect(err.code).to.eql('upstream_error');
         pm.expect(err.detail.upstream).to.eql('claims-submission-service');
+        // rejected because the response is not the requested claim, not because a field happened to be missing
+        pm.expect(err.message).to.not.include('patient_id');
       });
       pm.test('nothing from the rejected response is in the body', () => {
         const text = pm.response.text();
