@@ -19,8 +19,10 @@ function baseUrl(up: Upstream): string {
   return base.replace(/\/+$/, "");
 }
 
-// Returns null on 404; every other failure is a 502 naming the upstream.
-async function getJson(up: Upstream, path: string): Promise<Record<string, unknown> | null> {
+const NOT_FOUND = Symbol("not_found");
+
+// Returns NOT_FOUND on 404; every other failure is a 502 naming the upstream.
+async function getJson(up: Upstream, path: string): Promise<unknown> {
   let res: Response;
   try {
     res = await fetch(`${baseUrl(up)}${path}`, {
@@ -33,7 +35,7 @@ async function getJson(up: Upstream, path: string): Promise<Record<string, unkno
       upstream: up.name,
     });
   }
-  if (res.status === 404) return null;
+  if (res.status === 404) return NOT_FOUND;
   if (!res.ok) {
     throw new HttpError(502, "upstream_error", `${up.name} responded ${res.status}`, {
       upstream: up.name,
@@ -41,12 +43,31 @@ async function getJson(up: Upstream, path: string): Promise<Record<string, unkno
     });
   }
   try {
-    return (await res.json()) as Record<string, unknown>;
+    return await res.json();
   } catch {
     throw new HttpError(502, "upstream_error", `${up.name} returned a non-JSON body`, {
       upstream: up.name,
     });
   }
+}
+
+function asObject(value: unknown): Record<string, unknown> | null {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+// The claims service must answer with the claim that was asked for. Anything else is rejected before any of
+// it is used. The log line carries the two ids and no claim fields; a returned id that is not a number is
+// logged as "invalid" rather than echoed.
+function requireRequestedClaim(body: unknown, requestedId: number): Record<string, unknown> {
+  const claim = asObject(body);
+  const returnedId = claim && typeof claim.id === "number" ? claim.id : null;
+  if (claim && returnedId === requestedId) return claim;
+  console.warn(`claims response rejected requested_id=${requestedId} returned_id=${returnedId ?? "invalid"}`);
+  throw new HttpError(502, "upstream_error", `${CLAIMS.name} did not return the requested claim`, {
+    upstream: CLAIMS.name,
+  });
 }
 
 async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
@@ -58,8 +79,9 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
     const id = Number(req.query.id);
     if (!Number.isInteger(id) || id < 1) throw new HttpError(400, "bad_id", "id must be a positive integer");
 
-    const claim = await getJson(CLAIMS, `/api/claims_submission/${id}`);
-    if (!claim) throw new HttpError(404, "not_found", `no claim with id ${id}`);
+    const claimBody = await getJson(CLAIMS, `/api/claims_submission/${id}`);
+    if (claimBody === NOT_FOUND) throw new HttpError(404, "not_found", `no claim with id ${id}`);
+    const claim = requireRequestedClaim(claimBody, id);
 
     const patientId = claim.patient_id;
     if (patientId === undefined || patientId === null) {
@@ -67,7 +89,8 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
         upstream: CLAIMS.name,
       });
     }
-    const patient = await getJson(PATIENTS, `/api/patients/${encodeURIComponent(String(patientId))}`);
+    const patientBody = await getJson(PATIENTS, `/api/patients/${encodeURIComponent(String(patientId))}`);
+    const patient = patientBody === NOT_FOUND ? null : (patientBody as Record<string, unknown> | null);
     if (!patient) {
       throw new HttpError(502, "upstream_error", `patient ${patientId} for claim ${id} was not found`, {
         upstream: PATIENTS.name,

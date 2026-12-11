@@ -1,0 +1,12 @@
+version: 1
+id: a66e990d-d269-4139-8253-c21d37a15413
+name: hc-claims-submission-wrong
+slug: hc-claims-submission-wrong
+protocol: http
+port: 4200
+interceptRequests: true
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true
+    id: 01a26694-78bf-70ea-b150-154c4dcbb406

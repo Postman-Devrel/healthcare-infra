@@ -1,0 +1,67 @@
+# Context for insurance-dev-outage.sim.yaml (members hc-patients-down, hc-claims-submission-down, hc-claims-submission-wrong).
+purpose:
+  stands_in_for: >
+    claims-submission-service (GET /api/claims_submission/{id}) and patients-service (GET /api/patients/{id}) for
+    the handler frontend/api/insurance/claims/[id].ts when they fail (503) or, for claims, answer 200 with the
+    wrong thing (a different claim, an array, an object without an id, a string id, JSON null).
+  unblocks: >
+    Proving locally that GET /api/insurance/claims/{id} answers 502 upstream_error, returns nothing from the wrong
+    response, does not call patients-service for a rejected claim and logs only the two ids (CLAIMS-1), without the
+    claims fleet or the production Supabase project.
+assumptions:
+  - id: claims-service-can-answer-with-a-different-claim
+    status: unknown
+    claim: >
+      The real claims-submission-service can answer GET /api/claims_submission/{id} with 200 and a claim whose id
+      is not the requested one, or with a body that is not a single object with a numeric id.
+    reason: >
+      The ticket states it as a risk. Nothing in this repository, the Context Graph answer or the mock shows the
+      real service ever doing it. hc-claims-submission-wrong invents these bodies to exercise the route's own
+      validation, so a passing run shows the route rejects them, not that the real service produces them.
+    verification: >
+      2026-12-11: ran the "Insurance claims outage" collection against the claims-wrong member. Before the change
+      8 of 13 assertions failed (commit a64742a); after it all 13 passed (commit 3c22975). The real service was
+      not called or read. To settle: read the claims service's handler or query its non-production data.
+    source: factory/tickets/CLAIMS-1.md; postman/mocks/hc-claims-submission-wrong/default.js; factory-runs/CLAIMS-1/runs/03-a64742a.md, 05-3c22975.md
+    updated_at: "2026-12-11"
+  - id: claims-wrong-stand-in-matches-the-real-path-and-claim-1
+    status: supported
+    claim: >
+      The claims-wrong mock serves the same path the route calls, GET /api/claims_submission/{id}, and answers
+      claim 1 with the same body as hc-claims-submission, so the control request behaves like the normal path.
+    reason: >
+      The path is the one in frontend/api/insurance/claims/[id].ts and in hc-claims-submission/default.js. The
+      claim 1 body was copied from that mock. Every other path answers 501.
+    verification: >
+      2026-12-11: the control request (claim 1 through claims-wrong) returned 200 with the same body shape as the
+      normal-path "Get claim" request, and the healthy simulation logged one patients call for it. Held in the
+      scenarios run only.
+    source: postman/mocks/hc-claims-submission-wrong/default.js; postman/mocks/hc-claims-submission/default.js
+    updated_at: "2026-12-11"
+  - id: patients-not-called-for-rejected-claim
+    status: supported
+    claim: >
+      For a claims response the route rejects, the route makes no call to patients-service.
+    reason: >
+      Observed in the healthy simulation's call log: the one patients call in the run is the control request.
+      The log is one run's evidence for ids 2 to 6, not a guarantee for every body.
+    verification: >
+      2026-12-11: scripts/check-claim-rejection-log.sh on commit 3c22975 counted 1 patients call. On the checks-only
+      commit a64742a it counted 4, so the check can fail.
+    source: scripts/check-claim-rejection-log.sh; factory-runs/CLAIMS-1/runs/03-a64742a.md, 05-3c22975.md
+    updated_at: "2026-12-11"
+  - id: patients-response-is-not-validated
+    status: unknown
+    claim: >
+      patients-service answers GET /api/patients/{id} with the patient that was asked for.
+    reason: >
+      The route does not check it (same class of gap as CLAIMS-1, found by two review lenses), so a wrong patient
+      would put another patient's name in patient_name. Out of scope for CLAIMS-1; no stand-in models it.
+    verification: Not run. Drafted as the next ticket.
+    source: frontend/api/insurance/claims/[id].ts; factory/tickets/CLAIMS-2.md
+    updated_at: "2026-12-11"
+fingerprints:
+  - id: f1
+    date: "2026-12-11"
+    commit: 3c22975 (branch claims-1-validate-claim-response)
+    cli: postman 1.98.0

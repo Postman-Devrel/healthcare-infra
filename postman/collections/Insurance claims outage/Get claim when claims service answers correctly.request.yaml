@@ -1,0 +1,18 @@
+$kind: http-request
+description: Control for the claims-wrong member. Claim 1 is answered correctly, so the route still returns 200 and does call patients-service (the log check relies on this one call).
+method: GET
+url: '{{claimsWrongUrl}}/api/insurance/claims/1'
+order: 3000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200 with the ticket shape for a matching claim', () => {
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.json()).to.eql({
+          insurance_id: 1,
+          patient_name: 'Jane Doe',
+          amount: 150,
+          status: 'active',
+        });
+      });
