@@ -1,0 +1,22 @@
+$kind: http-request
+description: Claim 2 is requested and claims-submission-service answers with claim 77 (amount 987.65). The service must answer 502 and return none of claim 77.
+method: GET
+url: '{{claimsWrongUrl}}/api/insurance/claims/2'
+order: 4000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('502 upstream_error naming claims-submission-service', () => {
+        pm.response.to.have.status(502);
+        const err = pm.response.json().error;
+        pm.expect(err.code).to.eql('upstream_error');
+        pm.expect(err.detail.upstream).to.eql('claims-submission-service');
+      });
+      pm.test('nothing from the rejected response is in the body', () => {
+        const text = pm.response.text();
+        pm.expect(Object.keys(pm.response.json())).to.eql(['error']);
+        pm.expect(text).to.not.include('987.65');
+        pm.expect(text).to.not.include('leaked-status');
+        pm.expect(text).to.not.include('Z99.9');
+      });

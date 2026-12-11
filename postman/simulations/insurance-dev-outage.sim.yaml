@@ -1,4 +1,6 @@
-# The insurance-dev mocks, each failing every request with 503, to prove the service's 502 path.
+# The insurance-dev mocks, each failing every request with 503, to prove the service's 502 path, plus
+# claims-wrong: a claims stand-in that answers with the wrong claim or a malformed body (a 200 that is wrong,
+# which a fault condition cannot express). Run with the "Insurance claims outage" collection.
 # Serve it beside insurance-dev (different port) and point one dependency at it, e.g.
 #   postman simulation run postman/simulations/insurance-dev-outage.sim.yaml --port 4301
 #   CLAIMS_API_URL=http://localhost:4301/claims-down scripts/dev-insurance.sh restart
@@ -21,3 +23,6 @@ mocks:
           conditions:
             error:
               status_code: 503
+  - name: hc-claims-submission-wrong
+    routeKey: claims-wrong
+    path: ../mocks/hc-claims-submission-wrong/config.yaml
