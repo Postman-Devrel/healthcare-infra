@@ -4,6 +4,7 @@
 //   1 -> the correct claim 1 (control: a valid answer still returns 200)
 //   2 -> a different claim (id 77)        3 -> an array
 //   4 -> an object with no id             5 -> an id of the wrong type (string)
+//   6 -> JSON null
 // Every wrong body carries amount 987.65 and status "leaked-status" so a leak is detectable.
 // Every other path answers 501, so a call this path does not make is not read as a real "not found".
 const http = require('http');
@@ -18,6 +19,7 @@ const BODIES = {
   '3': [{ id: 3, ...OTHER }],
   '4': { ...OTHER },
   '5': { id: '5', ...OTHER },
+  '6': null,
 };
 
 const server = http.createServer((req, res) => {

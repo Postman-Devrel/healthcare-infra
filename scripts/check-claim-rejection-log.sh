@@ -19,11 +19,11 @@ check() { # name, command...
 }
 
 patients_calls="$("$ROOT/scripts/dev-sim.sh" calls | grep -c '^patients' || true)"
-check "AC3 patients-service called once (the control), not for the 4 rejected claims (saw $patients_calls)" \
+check "AC3 patients-service called once (the control), not for the 5 rejected claims (saw $patients_calls)" \
   test "$patients_calls" -eq 1
 
 check "AC5 log names requested 2 and returned 77" grep -q 'claims response rejected requested_id=2 returned_id=77$' "$SERVE_LOG"
-for id in 3 4 5; do
+for id in 3 4 5 6; do
   check "AC5 log names requested $id and returned invalid" grep -q "claims response rejected requested_id=$id returned_id=invalid\$" "$SERVE_LOG"
 done
 check "AC5 log has no claim fields from a rejected response" \
