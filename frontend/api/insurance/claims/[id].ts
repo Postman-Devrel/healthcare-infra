@@ -19,7 +19,9 @@ function baseUrl(up: Upstream): string {
   return base.replace(/\/+$/, "");
 }
 
-// Returns null on 404; every other failure is a 502 naming the upstream.
+const NOT_FOUND = Symbol("not_found");
+
+// Returns NOT_FOUND on 404; every other failure is a 502 naming the upstream.
 async function getJson(up: Upstream, path: string): Promise<unknown> {
   let res: Response;
   try {
@@ -33,26 +35,20 @@ async function getJson(up: Upstream, path: string): Promise<unknown> {
       upstream: up.name,
     });
   }
-  if (res.status === 404) return null;
+  if (res.status === 404) return NOT_FOUND;
   if (!res.ok) {
     throw new HttpError(502, "upstream_error", `${up.name} responded ${res.status}`, {
       upstream: up.name,
       status: res.status,
     });
   }
-  let body: unknown;
   try {
-    body = await res.json();
+    return await res.json();
   } catch {
     throw new HttpError(502, "upstream_error", `${up.name} returned a non-JSON body`, {
       upstream: up.name,
     });
   }
-  // A JSON null body must not read as "not found": null is the 404 signal of this helper.
-  if (body === null) {
-    throw new HttpError(502, "upstream_error", `${up.name} returned a null body`, { upstream: up.name });
-  }
-  return body;
 }
 
 function asObject(value: unknown): Record<string, unknown> | null {
@@ -84,7 +80,7 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
     if (!Number.isInteger(id) || id < 1) throw new HttpError(400, "bad_id", "id must be a positive integer");
 
     const claimBody = await getJson(CLAIMS, `/api/claims_submission/${id}`);
-    if (claimBody === null) throw new HttpError(404, "not_found", `no claim with id ${id}`);
+    if (claimBody === NOT_FOUND) throw new HttpError(404, "not_found", `no claim with id ${id}`);
     const claim = requireRequestedClaim(claimBody, id);
 
     const patientId = claim.patient_id;
@@ -93,10 +89,8 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
         upstream: CLAIMS.name,
       });
     }
-    const patient = (await getJson(PATIENTS, `/api/patients/${encodeURIComponent(String(patientId))}`)) as Record<
-      string,
-      unknown
-    > | null;
+    const patientBody = await getJson(PATIENTS, `/api/patients/${encodeURIComponent(String(patientId))}`);
+    const patient = patientBody === NOT_FOUND ? null : (patientBody as Record<string, unknown> | null);
     if (!patient) {
       throw new HttpError(502, "upstream_error", `patient ${patientId} for claim ${id} was not found`, {
         upstream: PATIENTS.name,
