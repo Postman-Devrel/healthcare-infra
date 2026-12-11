@@ -4,6 +4,8 @@
 # Serve it beside insurance-dev (different port) and point one dependency at it, e.g.
 #   postman simulation run postman/simulations/insurance-dev-outage.sim.yaml --port 4301
 #   CLAIMS_API_URL=http://localhost:4301/claims-down scripts/dev-insurance.sh restart
+# The claims-wrong member is used the same way (CLAIMS_API_URL=http://localhost:4301/claims-wrong, on its own SERVE_PORT);
+# the full setup is in the "Insurance claims outage" collection description.
 simulation: insurance-dev-outage
 routing: path
 mocks:

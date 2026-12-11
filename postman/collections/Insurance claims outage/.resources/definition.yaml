@@ -9,7 +9,8 @@ description: |-
   insurance-dev simulation stays up on :4300 (the claims-wrong instance reads patients from it, so
   its call log shows whether patients-service was called).
 
-  Setup, then run, then tear down:
+  Setup, then run, then tear down (stop any service instance left from an earlier run first: a running one
+  does not clear its log, and the log check reads it):
 
       scripts/dev-sim.sh start
       SERVE_PORT=4401 CLAIMS_API_URL=http://localhost:4301/claims-down scripts/dev-insurance.sh start

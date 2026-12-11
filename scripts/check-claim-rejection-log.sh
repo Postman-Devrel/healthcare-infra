@@ -5,12 +5,15 @@
 #   AC5  the service logged each rejection with the requested and returned id only, and no claim fields
 # Needs the healthy simulation (scripts/dev-sim.sh start) and the claims-wrong service instance
 # (SERVE_PORT=4403 CLAIMS_API_URL=http://localhost:4301/claims-wrong scripts/dev-insurance.sh start) to have been
-# used for the run. Clear the logs first: scripts/dev-sim.sh clear. Prints one PASS or FAIL line per check.
+# used for the run. Both logs must be fresh: scripts/dev-sim.sh clear empties the simulation's call log, and the
+# service log is emptied only when an instance is started, so stop any leftover instance first (a service that is
+# already running does not clear it) or the AC5 lines can be left over from an earlier run. SERVE_LOG overrides the
+# service log path. Prints one PASS or FAIL line per check.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STATE="${TMPDIR:-/tmp}/insurance-sim"
-SERVE_LOG="$STATE/serve.log"
+SERVE_LOG="${SERVE_LOG:-$STATE/serve.log}"
 fail=0
 
 check() { # name, command...

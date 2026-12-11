@@ -82,11 +82,9 @@ All 4 assertions passed against baseline (unaltered) mock responses.
 
 SIMULATION RUN: PASSED (4/4 assertions, 4/4 requests, 0 failures)
 
-  Folder: /private/tmp/claude-502/-Users-talia-kohan-postman-com-Postman-healthcare-infra/16b670fa-e805-4640-ae21-bfdfeca4547d/scratchpad/runs/commit1/regression-claims
     ↳ insurance-claims-2026-12-11-11-15-43.collection-run-summary.yaml
     ↳ insurance-claims-2026-12-11-11-15-43.collection-run-executions.yaml
 
-  Folder: /private/tmp/claude-502/-Users-talia-kohan-postman-com-Postman-healthcare-infra/16b670fa-e805-4640-ae21-bfdfeca4547d/scratchpad/runs/commit1/regression-claims
     ↳ insurance-claims-2026-12-11-11-15-43.collection-run-summary.yaml
     ↳ insurance-claims-2026-12-11-11-15-43.collection-run-executions.yaml
 exit 0
@@ -223,11 +221,9 @@ Simulation Impact: 2 of 7 mock responses altered
 
 SIMULATION RUN: FAILED (5/11 assertions, 6 failures)
 
-  Folder: /private/tmp/claude-502/-Users-talia-kohan-postman-com-Postman-healthcare-infra/16b670fa-e805-4640-ae21-bfdfeca4547d/scratchpad/runs/commit1/outage
     ↳ insurance-claims-outage-2026-12-11-11-15-49.collection-run-summary.yaml
     ↳ insurance-claims-outage-2026-12-11-11-15-49.collection-run-executions.yaml
 
-  Folder: /private/tmp/claude-502/-Users-talia-kohan-postman-com-Postman-healthcare-infra/16b670fa-e805-4640-ae21-bfdfeca4547d/scratchpad/runs/commit1/outage
     ↳ insurance-claims-outage-2026-12-11-11-15-49.collection-run-summary.yaml
     ↳ insurance-claims-outage-2026-12-11-11-15-49.collection-run-executions.yaml
 exit 1

@@ -1,0 +1,76 @@
+# PROPOSED, not installed. To adopt it, copy to .github/workflows/insurance-claims-checks.yml in a reviewed PR.
+# Runs the same collections, simulations and log check the author ran, on every PR that touches the route,
+# its stand-ins or its checks. Local only: no POSTMAN_API_KEY, no workspace push, --no-report-events.
+# Validated locally as YAML only; it has not been run by GitHub Actions.
+name: Insurance claims checks
+
+on:
+  pull_request:
+    paths:
+      - "frontend/api/insurance/**"
+      - "frontend/api/_lib/**"
+      - "postman/collections/Insurance claims/**"
+      - "postman/collections/Insurance claims outage/**"
+      - "postman/mocks/hc-claims-submission/**"
+      - "postman/mocks/hc-claims-submission-wrong/**"
+      - "postman/mocks/hc-patients/**"
+      - "postman/simulations/insurance-dev*.sim.yaml"
+      - "scripts/dev-insurance.*"
+      - "scripts/dev-sim.sh"
+      - "scripts/check-claim-rejection-log.sh"
+      - ".github/workflows/insurance-claims-checks.yml"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g postman-cli
+      - run: postman collection lint "postman/collections/Insurance claims" -f error
+      - run: postman collection lint "postman/collections/Insurance claims outage" -f error
+
+  behavior:
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g postman-cli
+      - run: npm ci
+        working-directory: frontend # scripts/dev-insurance.mjs bundles the handler with frontend's esbuild
+      - name: Start the service instances (healthy, claims-down, patients-down, claims-wrong)
+        run: |
+          scripts/dev-insurance.sh start
+          SERVE_PORT=4401 CLAIMS_API_URL=http://localhost:4301/claims-down scripts/dev-insurance.sh start
+          SERVE_PORT=4402 PATIENTS_API_URL=http://localhost:4301/patients-down scripts/dev-insurance.sh start
+          SERVE_PORT=4403 CLAIMS_API_URL=http://localhost:4301/claims-wrong scripts/dev-insurance.sh start
+      - name: Regression - Insurance claims (normal path, 200 / 404 / 400 / 401)
+        run: |
+          postman collection run "postman/collections/Insurance claims" \
+            --simulation postman/simulations/insurance-dev.sim.yaml --port 4300 \
+            --no-report-events --output run-reports/claims
+      - name: Outage - Insurance claims outage (503 and wrong-claim responses)
+        run: |
+          scripts/dev-sim.sh start
+          scripts/dev-sim.sh clear
+          postman collection run "postman/collections/Insurance claims outage" \
+            --simulation postman/simulations/insurance-dev-outage.sim.yaml --port 4301 \
+            --no-report-events --output run-reports/outage
+      - name: Log check - patients-service not called, rejection log line (AC3, AC5)
+        run: scripts/check-claim-rejection-log.sh
+      - name: Stop services
+        if: always()
+        run: |
+          for p in 4400 4401 4402 4403; do SERVE_PORT=$p scripts/dev-insurance.sh stop || true; done
+          scripts/dev-sim.sh stop || true
+      - name: Keep the run reports (they hold response bodies, so artifact only and never committed)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: insurance-claims-run-reports
+          path: run-reports
