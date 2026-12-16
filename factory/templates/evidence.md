@@ -9,6 +9,9 @@ Branch: ...  Verified commit: {sha}
 | Failing (checks only) | {sha} | ... | | | |
 | Passing (final) | {sha} | ... | | | |
 | Regression | {sha} | ... | | | |
+| Dataset (if the ticket names one) | {sha} | ... | | | |
+
+When the ticket names a dataset: {n} cases, {n} passed, {n} failed, and which rows failed before the change.
 
 ## Acceptance criteria
 | AC | Check | Before the change | After the change | State |
@@ -22,11 +25,16 @@ State is one of: verified, partly verified, not verified (with the reason).
 |---|---|---|---|
 
 ## Review lenses
-| Lens | Severity | Finding | What changed |
+One block per lens, copied from the lens output. Then what changed because of each finding.
+
+| Lens | Question | Verdict (first review) | Verdict (after rework) |
 |---|---|---|---|
 | Contract and regression | | | |
 | Privacy and security | | | |
 | Simulation fidelity | | | |
+
+| Lens | Severity | Finding | Decision | What changed (commit) |
+|---|---|---|---|---|
 
 ## Delivery files
 | File | What it would do | Needs a yes to apply |

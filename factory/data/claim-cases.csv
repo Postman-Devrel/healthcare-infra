@@ -1,0 +1,26 @@
+case,claim_id,claims_service_returns,expected_status,expected_error,expected_patients_calls
+valid-basic,101,"{""id"":101,""patient_id"":1,""amount"":150,""status"":""active""}",200,,1
+valid-zero-amount,102,"{""id"":102,""patient_id"":1,""amount"":0,""status"":""active""}",200,,1
+valid-denied,103,"{""id"":103,""patient_id"":2,""amount"":420,""status"":""denied""}",200,,1
+valid-patient-id-as-string,104,"{""id"":104,""patient_id"":""1"",""amount"":75,""status"":""active""}",200,,1
+valid-extra-upstream-fields,107,"{""id"":107,""patient_id"":1,""amount"":150,""status"":""active"",""diagnosis_code"":""E11.9"",""internal_note"":""appeal pending""}",200,,1
+unknown-claim,105,upstream answers 404,404,not_found,0
+bad-id-not-a-number,abc,claims service is not called,400,bad_id,0
+missing-token,106,claims service is not called,401,unauthorized,0
+mismatch-other-claim,201,"{""id"":1,""patient_id"":1,""amount"":150,""status"":""active""}",502,upstream_error,0
+mismatch-off-by-one,202,"{""id"":203,""patient_id"":1,""amount"":150,""status"":""active""}",502,upstream_error,0
+id-as-string,203,"{""id"":""203"",""patient_id"":1,""amount"":150,""status"":""active""}",502,upstream_error,0
+id-missing,204,"{""patient_id"":1,""amount"":150,""status"":""active""}",502,upstream_error,0
+id-null,205,"{""id"":null,""patient_id"":1,""amount"":150,""status"":""active""}",502,upstream_error,0
+id-float,206,"{""id"":206.5,""patient_id"":1,""amount"":150,""status"":""active""}",502,upstream_error,0
+id-negative,207,"{""id"":-207,""patient_id"":1,""amount"":150,""status"":""active""}",502,upstream_error,0
+id-zero,208,"{""id"":0,""patient_id"":1,""amount"":150,""status"":""active""}",502,upstream_error,0
+body-is-array,209,"[{""id"":209,""patient_id"":1,""amount"":150,""status"":""active""}]",502,upstream_error,0
+body-is-empty-object,210,"{}",502,upstream_error,0
+body-is-null,211,"null",502,upstream_error,0
+body-is-string,212,"""ok""",502,upstream_error,0
+body-is-zero,213,"0",502,upstream_error,0
+body-is-false,214,"false",502,upstream_error,0
+amount-missing,215,"{""id"":215,""patient_id"":1,""status"":""active""}",502,upstream_error,0
+amount-as-string,216,"{""id"":216,""patient_id"":1,""amount"":""150"",""status"":""active""}",502,upstream_error,0
+status-missing,217,"{""id"":217,""patient_id"":1,""amount"":150}",502,upstream_error,0

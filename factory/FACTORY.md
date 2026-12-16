@@ -25,6 +25,37 @@ The entry point is `commands/factory-run.md`. After a run, `commands/factory-ret
 | Templates | `templates/` | The brief, the evidence and the retro |
 | Intake | `tickets/` | One file per ticket, with numbered acceptance criteria |
 
+## Review lenses
+
+A lens is a reviewer with one question. It reads the code, the checks and the run files, edits nothing, and reports findings with a severity. The factory runs three at the same time at station 6:
+
+| Lens | Its question |
+|---|---|
+| Contract and regression | Does everything the ticket did not touch still hold, and does the change do exactly what the ticket says? |
+| Privacy and security | Can the change, its checks or its run files leak patient or claim data, or weaken an access rule? |
+| Simulation fidelity | Does the simulated world match the real service, and can every check actually fail? |
+
+A blocker goes back to the build station as a rework round, up to two. A gap or a note does not block anything. It goes in the evidence for a person to decide. The author of a change is the worst reviewer of it, so each lens has a narrow job and no write access.
+
+## Light and dark
+
+A software factory can run with people at the gates, or without them.
+
+- **Light factory (this one):** a person decides at two gates. Gate 1 approves the brief and its decisions before any code exists. Gate 2 approves anything that leaves the machine: a pull request, a ticket comment, a push, a write to the Postman cloud.
+- **Dark factory:** no person at the gates. The decision at each gate is made by a deterministic check instead of a judgment, and a person only sees what the checks cannot settle.
+
+The same Postman resources make that swap possible, because each is a deterministic command with a pass or fail and counts:
+
+| Gate or step | Light: a person decides | Dark: a deterministic guardrail decides |
+|---|---|---|
+| Gate 1, the brief | A person answers the brief's decisions and says go | The ticket's acceptance criteria and the dataset define done. The brief is checked against them by a rule |
+| Validate | The agent runs the checks and reports | The Postman CLI collection run and the simulation run in CI are required status checks, so a change cannot merge red |
+| Review lenses | The lens findings are read by a person | A blocker fails the required check and sends the change back. Gaps are filed as the next ticket |
+| Contract | The agent reads the lint output | `postman spec lint` runs on every pull request, with an AI-readiness minimum score |
+| Gate 2, delivery | A person says yes to the push | Branch protection and code owners decide what merges. Cloud writes run from CI with a scoped key, after the checks |
+
+The guardrails do not depend on the model behaving. They are commands that exit non zero, and the merge rules enforce them.
+
 ## Where Postman fits
 
 Postman is the validation layer. Context, simulate and verify are done with the Postman CLI and the Postman plugin skills.
