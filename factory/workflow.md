@@ -24,7 +24,7 @@ Intent in, validated change out. Eight stations. A person decides at two gates, 
 - Out of rounds: stop and report INCOMPLETE with the reason.
 - The build stays inside the ticket's scope and does not edit shared helpers or existing stand-ins. The lenses review the route, every file it imports and every stand-in and collection a check in this run uses, so they can find a violation the build did not touch.
 - A blocker the lenses find in those files is a rework round even though it is outside the ticket's scope, and the scope grows by that finding only. A gap or a note outside the scope goes to a person.
-- Before each rework patch, load the Postman skill for the kind of fix: checks and collections `postman:api-testing`, stand-ins `postman:api-mocking` and `postman:api-simulation`, keys and logs `postman:variables`. Say which skill was loaded in the `Rework round` message.
+- Before each rework patch, load the Postman plugin skill or skills that fit the fix. Any skill in the plugin can apply, for example `postman:api-testing`, `postman:api-mocking`, `postman:api-simulation`, `postman:variables`, `postman:ci-integration`, `postman:api-documentation` or `postman:ai-readiness`. Pick by what the finding needs, not from a fixed list, and say which skills were loaded in the `Rework round` message.
 
 ## Label the Postman jobs
 
