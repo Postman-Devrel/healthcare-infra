@@ -11,3 +11,5 @@ patient-body-is-array,303,"{""id"":303,""patient_id"":903,""amount"":150,""statu
 patient-id-not-an-id,304,"{""id"":304,""patient_id"":""../1"",""amount"":150,""status"":""active""}",502,upstream_error,claims-submission-service,0,
 patient-id-missing,305,"{""id"":305,""amount"":150,""status"":""active""}",502,upstream_error,claims-submission-service,0,
 patient-not-found,306,"{""id"":306,""patient_id"":777,""amount"":150,""status"":""active""}",502,upstream_error,patients-service,1,404
+status-empty,307,"{""id"":307,""patient_id"":1,""amount"":150,""status"":""""}",502,upstream_error,claims-submission-service,0,
+amount-infinite,308,"{""id"":308,""patient_id"":1,""amount"":1e999,""status"":""active""}",502,upstream_error,claims-submission-service,0,
