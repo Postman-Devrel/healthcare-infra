@@ -13,6 +13,15 @@ description: |-
       postman collection run "postman/collections/Insurance claims cases" \
         --iteration-data-dataset postman/datasets/claims.dataset.yaml --iteration-data-view claim_cases
       node scripts/check-claims-cases.mjs
+      # the 13 extra cases (patient hop, patient_id shapes), on a fresh call log and service log:
+      scripts/dev-sim.sh clear; scripts/dev-insurance.sh restart
+      postman collection run "postman/collections/Insurance claims cases" \
+        --iteration-data-dataset postman/datasets/claims.dataset.yaml --iteration-data-view claim_extra_cases
+      node scripts/check-claims-cases.mjs factory/data/claim-extra-cases.csv
+      scripts/dev-insurance.sh stop; scripts/dev-sim.sh stop
+
+  A green collection run alone is not enough: the patients-call count (AC3) and the log line (AC5) are proven
+  by scripts/check-claims-cases.mjs, which must exit 0 as well.
 variables:
   - key: baseUrl
     value: 'http://localhost:4400'

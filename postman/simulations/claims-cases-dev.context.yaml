@@ -1,6 +1,6 @@
 purpose:
-  stands_in_for: claims-submission-service (hc-claims-cases, new) and patients-service (hc-patients, existing, not edited)
-  unblocks: Running GET /api/insurance/claims/{id} over the 25 cases in factory/data/claim-cases.csv, including claims answers that name another claim or are malformed.
+  stands_in_for: claims-submission-service (hc-claims-cases, new) and patients-service (hc-patients-cases, new; the existing hc-patients is used by insurance-dev and was edited in rework 1 to enforce the token)
+  unblocks: Running GET /api/insurance/claims/{id} over the 25 cases in factory/data/claim-cases.csv (claims answers that name another claim or are malformed), the 10 caller-id cases and the 13 extra cases (patient hop, patient_id shapes, status and amount shapes).
 assumptions:
   - id: claims-service-can-answer-another-claim
     status: unknown
@@ -11,7 +11,7 @@ assumptions:
     updated_at: "2026-12-16"
   - id: bearer-failures-are-401-unauthorized
     status: supported
-    claim: A missing or wrong bearer token is 401 unauthorized at the gateway helper (frontend/api/_lib/auth.ts) and at every stand-in this simulation and insurance-dev use, as the documented contract and S7 say.
+    claim: A missing or wrong bearer token is 401 unauthorized at the gateway helper (frontend/api/_lib/auth.ts) and at hc-patients and hc-claims-submission (insurance-dev), as the documented contract and S7 say. Not shown for hc-claims-cases and hc-patients-cases.
     reason: The contract example for claims_submission documents only 401 unauthorized. The helper returned 403 forbidden for a wrong token until round 1 of the CLAIMS-2 rework; it now returns 401. Supported for the helper and the stand-ins as run; the real claims and patients services were not sent a wrong key.
     verification: On 2026-12-16 the Insurance claims collection sent a wrong token to the route (401) and called both insurance-dev stand-ins directly with no key (401), a wrong key (401) and the right key (200 control). The route's wrong-token request returned 403 before the helper patch.
     source: frontend/api/_lib/auth.ts:15-17; postman/collections/Insurance claims/Get claim with wrong token.request.yaml; postman/collections/Insurance claims/Stand-in control claims without key.request.yaml
@@ -44,8 +44,15 @@ assumptions:
     verification: On 2026-12-16 claim_extra_cases rows claim-patient-id-* returned 502 with no patients call (the call log shows none).
     source: factory/data/claim-extra-cases.csv; frontend/api/insurance/claims/[id].ts (isPatientRef)
     updated_at: "2026-12-16"
+  - id: real-claims-service-field-types
+    status: unknown
+    claim: The real claims-submission-service returns id as a JSON number, amount as a JSON number, status as a non-empty string and patient_id as a number or a decimal string.
+    reason: The route answers 502 for every claim if any of these is false (for example a numeric column serialized as a string). The only evidence is the documented 200 example, which shows amount 150.0.
+    verification: Not checked against the real service. Would be settled by one GET of a known claim on the deployed gateway and a look at the field types, or by the owner's published contract.
+    source: postman/collections/healthcare-org gateway/BILLING-RCM/claims_submission/.resources/Get claims_submission by id.resources/examples/200 OK.example.yaml; frontend/api/insurance/claims/[id].ts (acceptClaim, isPatientRef)
+    updated_at: "2026-12-16"
 fingerprints:
   - id: claims-2-rework-1
     date: "2026-12-16"
-    commit: b9c7cc5c566b9b8ea92b1c6255c1b3dc8a040cc1
+    commit: b9c7cc5c566b9b8ea92b1c6255c1b3dc8a040cc1 (route, helpers and stand-ins unchanged since; the run files and this file landed in the next commit)
     cli: 1.102.0
