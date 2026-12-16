@@ -52,8 +52,11 @@ scripts:
             .forEach(([, v]) => pm.expect(has(text, String(v)), 'leaked ' + v).to.eql(false));
         });
       } else {
-        pm.test(name + ': error code ' + expectedError, () => {
+        pm.test(name + ': error code ' + expectedError + ' in the standard error shape', () => {
+          pm.expect(Object.keys(body)).to.eql(['error']);
+          pm.expect(Object.keys(body.error).filter((k) => !['code', 'message', 'detail'].includes(k))).to.eql([]);
           pm.expect(body.error.code).to.eql(expectedError);
+          pm.expect(body.error.message).to.be.a('string').and.not.empty;
         });
       }
 
@@ -63,6 +66,8 @@ scripts:
           pm.expect(Object.keys(body.error).sort()).to.eql(['code', 'detail', 'message']);
           pm.expect(body.error.detail.upstream).to.eql(expectedUpstream);
           pm.expect(Object.keys(body.error.detail).filter((k) => !['upstream', 'status'].includes(k))).to.eql([]);
+          pm.expect(String(body.error.detail.status === undefined ? '' : body.error.detail.status))
+            .to.eql(pm.iterationData.get('expected_detail_status') || '');
           pm.expect(body.error.message).to.be.a('string').and.not.empty;
         });
         pm.test(name + ': nothing from the other record in the 502 body', () => {
