@@ -47,5 +47,5 @@ assumptions:
 fingerprints:
   - id: claims-2-rework-1
     date: "2026-12-16"
-    commit: 45abed9569d49d1982ef9fb34e6b8f974edeecd0 (rework 1 tree, uncommitted when written)
+    commit: b9c7cc5c566b9b8ea92b1c6255c1b3dc8a040cc1
     cli: 1.102.0
