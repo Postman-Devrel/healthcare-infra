@@ -1,0 +1,94 @@
+# PROPOSAL, not installed. Copy to .github/workflows/claims-cases-gate.yml after review.
+# The same dataset, collection and simulation the author ran, as separate jobs so a red build says which kind of
+# regression it is: structure, behavior, or the rejection log. Targets are local stand-ins only, never the shared
+# production Supabase project; GATEWAY_API_KEY below is the local dev key the collection documents.
+#
+# Not verified: this workflow has not run in CI. Two things to confirm on its first run: that
+# `postman collection run --simulation` starts without `postman login`, and that Node 22 runs scripts/dev-insurance.mjs.
+name: Claims lookup cases
+
+on:
+  pull_request:
+    paths:
+      - "frontend/api/insurance/**"
+      - "frontend/api/_lib/**"
+      - "factory/data/claim-*.csv"
+      - "postman/collections/Insurance claims cases/**"
+      - "postman/datasets/claim-cases.dataset.yaml"
+      - "postman/mocks/hc-claims-submission-cases/**"
+      - "postman/mocks/hc-patients-cases/**"
+      - "postman/simulations/claims-cases-dev.sim.yaml"
+      - "scripts/check-claims-log.mjs"
+      - ".github/workflows/claims-cases-gate.yml"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g postman-cli
+      - run: postman collection lint "postman/collections/Insurance claims cases" -f error
+      - run: postman collection lint "postman/collections/Insurance claims" -f error
+
+  cases:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g postman-cli
+      - run: npm ci --ignore-scripts
+        working-directory: frontend
+      # An empty view still runs one iteration, so pin the row counts the ticket and the guard file define.
+      - name: Dataset row counts
+        run: |
+          n=$(postman dataset query postman/datasets/claim-cases.dataset.yaml -q "SELECT COUNT(*) AS n FROM claim_cases" | grep -Eo '[0-9]+' | tail -1)
+          [ "$n" = "25" ] || { echo "claim_cases has $n rows, expected 25"; exit 1; }
+          g=$(postman dataset query postman/datasets/claim-cases.dataset.yaml -q "SELECT COUNT(*) AS n FROM claim_guard_cases" | grep -Eo '[0-9]+' | tail -1)
+          [ "$g" -ge 14 ] || { echo "claim_guard_cases has $g rows, expected at least 14"; exit 1; }
+      - name: Start the service against the simulation
+        run: scripts/dev-insurance.sh start
+      - name: Run every case, both views
+        run: |
+          set -e
+          for view in all_cases guard_cases; do
+            postman collection run "postman/collections/Insurance claims cases" \
+              --iteration-data-dataset postman/datasets/claim-cases.dataset.yaml --iteration-data-view "$view" \
+              --dataset postman/datasets/claim-cases.dataset.yaml \
+              --simulation postman/simulations/claims-cases-dev.sim.yaml --port 4300 \
+              --output "run-$view"
+          done
+      - name: Rejection log (AC5)
+        run: node scripts/check-claims-log.mjs
+      - if: always()
+        run: scripts/dev-insurance.sh stop || true; scripts/dev-sim.sh stop || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: claims-cases-run
+          path: run-*
+
+  readiness:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g postman-cli
+      # Baseline today: 95/100 (Excellent). Keep the floor below it so only a real regression fails.
+      - run: postman collection ai-readiness "postman/collections/Insurance claims" --min-score 90
+
+# Held back until a person decides on the committed generated mocks (see evidence.md, "Needs a person"):
+#   postman collection run "postman/collections/Insurance claims" --simulation postman/simulations/insurance-dev.sim.yaml --port 4300
+#   the "Insurance claims outage" collection with its two extra service instances
+# Both fail from the checkout today because hc-claims-submission and hc-patients call require('fs'), which the
+# mock sandbox in Postman CLI 1.98.0 blocks.
+#
+# Publishing the collection and dataset to the bound workspace after merge is a Gate 2 decision and is not in this file.
