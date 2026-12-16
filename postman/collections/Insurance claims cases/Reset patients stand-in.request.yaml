@@ -1,0 +1,12 @@
+$kind: http-request
+description: Empties the patients stand-in's call log before each case.
+method: POST
+url: '{{simUrl}}/patients/__reset'
+order: 2000
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test(pm.iterationData.get('case') + ': patients stand-in reset', () => pm.response.to.have.status(200));

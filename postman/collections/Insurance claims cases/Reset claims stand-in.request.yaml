@@ -1,0 +1,12 @@
+$kind: http-request
+description: Empties the claims stand-in's call log before each case.
+method: POST
+url: '{{simUrl}}/claims/__reset'
+order: 1000
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test(pm.iterationData.get('case') + ': claims stand-in reset', () => pm.response.to.have.status(200));

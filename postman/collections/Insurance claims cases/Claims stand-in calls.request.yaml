@@ -1,0 +1,16 @@
+$kind: http-request
+description: What the claims stand-in was asked for this case. Zero when the route must reject the id or the token first.
+method: GET
+url: '{{simUrl}}/claims/__calls'
+order: 5000
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const name = pm.iterationData.get('case');
+      const expected = pm.iterationData.get('claims_service_returns') === 'claims service is not called' ? 0 : 1;
+      pm.test(name + ': claims service called ' + expected + ' time(s)', () => {
+        pm.expect(pm.response.json().calls.length).to.eql(expected);
+      });

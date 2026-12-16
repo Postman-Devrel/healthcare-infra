@@ -1,0 +1,43 @@
+# Context for claims-cases-dev.sim.yaml (CLAIMS-2).
+purpose:
+  stands_in_for: >
+    claims-submission-service (GET /api/claims_submission/{id}) and patients-service (GET /api/patients/{id})
+    for the handler frontend/api/insurance/claims/[id].ts, when it is driven by factory/data/claim-cases.csv and
+    claim-guard-cases.csv. Both members are case-driven forks of the generated hc-claims-submission and
+    hc-patients mocks, with test-only /__reset and /__calls routes. The claims member answers from the dataset
+    postman/datasets/claim-cases.dataset.yaml (start the simulation with --dataset).
+  unblocks: >
+    Proving the route rejects a claims answer that is not the requested claim, with no patients call and no
+    leaked data, over every case, without the real fleet or the shared production Supabase project.
+assumptions:
+  - id: claims-service-can-answer-a-different-or-malformed-claim
+    status: unknown
+    claim: >
+      claims-submission-service can answer GET /api/claims_submission/{id} with a claim whose id differs from the
+      one requested, or with a body that is not a single claim object.
+    reason: >
+      The ticket says the route must survive it. Nothing read here shows the real service ever does so, and the
+      stand-in does it by construction, so a passing run proves the route's guard, not the service's behavior.
+    verification: >
+      Not checked against the real service. The claims-submission-service source was not read; the Context Graph
+      answer (ask 01a27fe6-dc19-7445-9862-a7664d6a118a) lists its callers and dependencies only.
+    source: factory/tickets/CLAIMS-2.md; frontend/api/insurance/claims/[id].ts
+    updated_at: "2026-12-16"
+  - id: stand-ins-enforce-the-gateway-bearer-and-error-shape
+    status: unknown
+    claim: >
+      The real claims and patients services answer 401 {error:{code:"unauthorized"}} without a valid bearer token
+      and 404 {error:{code:"not_found"}} for an unknown id, as both stand-ins do.
+    reason: >
+      Copied from the error bodies in the generated mocks and from frontend/api/_lib/auth.ts, which are generated
+      from the same contract as the gateway.
+    verification: >
+      Not run against the real services. Probed the stand-ins directly on 2026-12-16: no token and a wrong token
+      both answer 401, an unknown id answers 404.
+    source: postman/mocks/hc-claims-submission-cases/default.js; postman/mocks/hc-patients-cases/default.js
+    updated_at: "2026-12-16"
+fingerprints:
+  - id: f1
+    date: "2026-12-16"
+    commit: f8609cf (worktree claims-2-factory, commit 1)
+    cli: postman 1.98.0

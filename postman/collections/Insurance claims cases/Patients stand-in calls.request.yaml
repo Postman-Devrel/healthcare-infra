@@ -1,0 +1,16 @@
+$kind: http-request
+description: What the patients stand-in was asked for this case. Zero after any rejected claim.
+method: GET
+url: '{{simUrl}}/patients/__calls'
+order: 6000
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const name = pm.iterationData.get('case');
+      const expected = Number(pm.iterationData.get('expected_patients_calls'));
+      pm.test(name + ': patients service called ' + expected + ' time(s)', () => {
+        pm.expect(pm.response.json().calls.length).to.eql(expected);
+      });

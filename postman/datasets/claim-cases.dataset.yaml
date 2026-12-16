@@ -1,0 +1,34 @@
+type: dataset
+name: "claim-cases"
+id: 94fa2af7-9cf9-421f-96a5-88167d68475b
+data_dir: .resources
+sources:
+  - from: embedded_datasource
+    datasource:
+      name: claim_cases
+      id: a1bbb80e-3fac-4750-828a-abd553f6408d
+      format: csv
+      source_type: static
+      location:
+        type: local_filesystem
+        value: ../../factory/data/claim-cases.csv
+  - from: embedded_datasource
+    datasource:
+      name: claim_guard_cases
+      id: 138f3a7a-cd0c-46a3-9b6b-1787d0d7bebf
+      format: csv
+      source_type: static
+      location:
+        type: local_filesystem
+        value: ../../factory/data/claim-guard-cases.csv
+views:
+  - from: embedded_view
+    view:
+      name: all_cases
+      id: 395068e0-7336-4f3b-b48d-070f05de3ab8
+      query: SELECT * FROM claim_cases
+  - from: embedded_view
+    view:
+      name: guard_cases
+      id: a1ea284f-2e19-4346-8423-e23e9e1bfedd
+      query: SELECT * FROM claim_guard_cases

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Start/stop the insurance-dev simulation and inspect which upstream calls the service made.
 #   scripts/dev-sim.sh start [path/to/x.sim.yaml]   (default: postman/simulations/insurance-dev.sim.yaml)
+#   SIM_DATASET=postman/datasets/x.dataset.yaml scripts/dev-sim.sh start ...  (loads a dataset for mocks that call pm.datasets)
 #   scripts/dev-sim.sh stop
 #   scripts/dev-sim.sh calls                        (upstream calls as: routeKey METHOD path -> status)
 #   scripts/dev-sim.sh clear                        (truncate the call log between test runs)
@@ -22,7 +23,7 @@ case "${1:-start}" in
     fi
     : > "$LOG"
     # exec so the stored pid is the serving process, not a wrapper shell
-    nohup bash -c "exec postman simulation run '$SIM' --port $PORT --output ndjson --no-history" \
+    nohup bash -c "exec postman simulation run '$SIM' --port $PORT --output ndjson --no-history ${SIM_DATASET:+--dataset \"$SIM_DATASET\"}" \
       >> "$LOG" 2> "$STATE/sim.err" &   # append mode, so 'clear' truncation doesn't leave NUL padding
     echo $! > "$PIDFILE"
     for _ in $(seq 1 30); do

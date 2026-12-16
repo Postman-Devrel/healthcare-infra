@@ -1,0 +1,71 @@
+$kind: http-request
+description: |-
+  One request per CSV row. Expected status and error code come from the row. A 200 must carry exactly the four
+  ticket fields with the values the stand-ins hold. A 502 must be the exact error shape, name the upstream, and
+  contain no value from the claims or patients answer.
+method: GET
+url: '{{baseUrl}}/api/insurance/claims/{{claim_id}}'
+order: 3000
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      if (pm.iterationData.get('expected_error') === 'unauthorized') pm.execution.skipRequest();
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const name = pm.iterationData.get('case');
+      const claimId = String(pm.iterationData.get('claim_id'));
+      const expectedStatus = Number(pm.iterationData.get('expected_status'));
+      const expectedError = pm.iterationData.get('expected_error') || '';
+      const expectedUpstream = pm.iterationData.get('expected_upstream') || 'claims-submission-service';
+      const raw = pm.iterationData.get('claims_service_returns');
+      let upstream;
+      try { upstream = JSON.parse(raw); } catch (e) { upstream = undefined; }
+      const PATIENT_NAMES = { 1: 'Jane Doe', 2: 'Marcus Rivera' };
+      const text = pm.response.text();
+      let body;
+      try { body = pm.response.json(); } catch (e) { body = undefined; }
+
+      const scalars = (x, out = []) => {
+        if (Array.isArray(x)) x.forEach((v) => scalars(v, out));
+        else if (x && typeof x === 'object') Object.values(x).forEach((v) => scalars(v, out));
+        else if (typeof x === 'string' || typeof x === 'number') out.push(String(x));
+        return out;
+      };
+      const has = (haystack, token) =>
+        token !== '' && new RegExp('(?<![A-Za-z0-9])' + token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![A-Za-z0-9])').test(haystack);
+
+      pm.test(name + ': status ' + expectedStatus, () => pm.response.to.have.status(expectedStatus));
+
+      if (expectedStatus === 200) {
+        pm.test(name + ': exactly the four ticket fields with the stand-in values', () => {
+          pm.expect(Object.keys(body).sort()).to.eql(['amount', 'insurance_id', 'patient_name', 'status']);
+          pm.expect(body.insurance_id).to.eql(Number(claimId));
+          pm.expect(body.amount).to.eql(upstream.amount);
+          pm.expect(body.status).to.eql(upstream.status);
+          pm.expect(body.patient_name).to.eql(PATIENT_NAMES[Number(upstream.patient_id)]);
+        });
+        pm.test(name + ': nothing from the claims answer beyond those fields', () => {
+          Object.entries(upstream)
+            .filter(([k]) => !['id', 'patient_id', 'amount', 'status'].includes(k))
+            .forEach(([, v]) => pm.expect(has(text, String(v)), 'leaked ' + v).to.eql(false));
+        });
+      } else {
+        pm.test(name + ': error code ' + expectedError, () => {
+          pm.expect(body.error.code).to.eql(expectedError);
+        });
+      }
+
+      if (expectedStatus === 502) {
+        pm.test(name + ': 502 names ' + expectedUpstream + ' in the exact error shape', () => {
+          pm.expect(Object.keys(body)).to.eql(['error']);
+          pm.expect(Object.keys(body.error).sort()).to.eql(['code', 'detail', 'message']);
+          pm.expect(body.error.detail).to.eql({ upstream: expectedUpstream });
+          pm.expect(body.error.message).to.be.a('string').and.not.empty;
+        });
+        pm.test(name + ': nothing from the other record in the 502 body', () => {
+          const tokens = scalars(upstream).concat(/^patient-/.test(name) ? ['Marcus', 'Rivera', 'Tess', 'Okafor'] : []);
+          tokens.filter((t) => t !== claimId).forEach((t) => pm.expect(has(text, t), 'leaked ' + t).to.eql(false));
+        });
+      }

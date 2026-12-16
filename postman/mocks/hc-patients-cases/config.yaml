@@ -1,0 +1,9 @@
+version: 1
+name: hc-patients-cases
+slug: hc-patients-cases
+protocol: http
+port: 4182
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true

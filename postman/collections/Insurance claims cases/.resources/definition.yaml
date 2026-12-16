@@ -1,0 +1,40 @@
+$kind: collection
+name: Insurance claims cases
+description: |-
+  GET /api/insurance/claims/{id} over every claim case, one iteration per row, for CLAIMS-2: a claims answer that is
+  not the requested claim, or is malformed, must be rejected with 502 and leak nothing from the other record, and
+  the patients service must not be called after a rejection.
+
+  Rows come from the dataset postman/datasets/claim-cases.dataset.yaml, which reads factory/data/claim-cases.csv
+  (view all_cases, 25 rows) and factory/data/claim-guard-cases.csv (view guard_cases, 12 rows: caller ids the route
+  must refuse and bad answers from the patients hop). The stand-ins in claims-cases-dev.sim.yaml serve the same
+  CSV files, so the rows and the answers cannot drift. Each iteration resets both stand-ins, calls the route, then
+  reads what each stand-in was asked, so "patients not called" is observed, not assumed.
+
+  Run against the local service and simulation (no other setup):
+
+      scripts/dev-sim.sh start postman/simulations/claims-cases-dev.sim.yaml
+      scripts/dev-insurance.sh start
+      postman collection run "postman/collections/Insurance claims cases" \
+        --iteration-data-dataset postman/datasets/claim-cases.dataset.yaml --iteration-data-view all_cases \
+        --simulation postman/simulations/claims-cases-dev.sim.yaml --port 4300
+      (and again with --iteration-data-view guard_cases)
+      node scripts/check-claims-log.mjs
+      scripts/dev-insurance.sh stop; scripts/dev-sim.sh stop
+
+  Every assertion name starts with the case name, so a result per case is readable in the run output.
+variables:
+  - key: baseUrl
+    value: 'http://localhost:4400'
+    description: Local insurance service (scripts/dev-insurance.sh).
+  - key: simUrl
+    value: 'http://localhost:4300'
+    description: Simulation (routeKeys claims and patients).
+  - key: apiKey
+    value: demo-key
+    description: Local dev key only (scripts/dev-insurance.sh default GATEWAY_API_KEY). Not a real credential.
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{apiKey}}'

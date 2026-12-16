@@ -1,0 +1,14 @@
+# Upstreams for GET /api/insurance/claims/{id} when it is driven by the claim cases (CLAIMS-2).
+# Serve: scripts/dev-sim.sh start postman/simulations/claims-cases-dev.sim.yaml
+# Both members are case-driven forks: hc-claims-submission-cases answers each claim id from
+# factory/data/claim-cases.csv and claim-guard-cases.csv, hc-patients-cases answers patients 1 and 2
+# and three deliberately wrong answers. Each exposes /__reset and /__calls so a check can read what it was asked.
+simulation: claims-cases-dev
+routing: path
+mocks:
+  - name: hc-patients-cases
+    routeKey: patients
+    path: ../mocks/hc-patients-cases/config.yaml
+  - name: hc-claims-submission-cases
+    routeKey: claims
+    path: ../mocks/hc-claims-submission-cases/config.yaml
