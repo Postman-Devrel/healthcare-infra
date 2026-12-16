@@ -67,5 +67,5 @@ const forbidden = ['"amount"', '"status"', '"patient_id"', "E11.9", "appeal pend
 const leaked = forbidden.filter((s) => logText.includes(s));
 report(leaked.length === 0, "log carries no claim field", leaked.join(", "));
 
-console.log(`log check: ${rejected.length + 2 - failed} passed, ${failed} failed (${rejected.length} rejected rows, log ${logPath})`);
+console.log(`log check: ${rejected.length + 2 - failed} passed, ${failed} failed (${rejected.length} rejected rows, log ${path.basename(logPath)})`);
 process.exit(failed ? 1 : 0);
