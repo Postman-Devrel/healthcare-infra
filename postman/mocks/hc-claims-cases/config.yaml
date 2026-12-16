@@ -1,0 +1,10 @@
+version: 1
+name: hc-claims-cases
+slug: hc-claims-cases
+protocol: http
+port: 4199
+interceptRequests: true
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true

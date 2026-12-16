@@ -9,6 +9,13 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url || '', 'http://localhost');
   const pathname = url.pathname;
 
+  // Same authentication as the gateway (frontend/api/_lib/auth.ts): no key or a wrong key is 401 unauthorized.
+  const auth = req.headers['authorization'];
+  if (!auth || !auth.toLowerCase().startsWith('bearer ') || auth.slice(7).trim() !== (process.env.GATEWAY_API_KEY || 'demo-key')) {
+    res.writeHead(401, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({"error":{"code":"unauthorized","message":"missing or invalid bearer token"}}));
+  }
+
   // @endpoint GET /api/claims_submission
   if (req.method === 'GET' && pathname === '/api/claims_submission') {
     const requestedStatusCode = req.headers['x-mock-response-code'];
@@ -157,7 +164,7 @@ const server = http.createServer((req, res) => {
   }
 
   res.writeHead(404, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ error: 'Endpoint not defined' }));
+  res.end(JSON.stringify({ error: { code: 'not_found', message: 'no such route' } }));
 });
 
 server.listen(PORT);

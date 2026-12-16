@@ -6,14 +6,18 @@ description: |-
   dependencies: the claims-down / patients-down members of insurance-dev-outage.sim.yaml (each a 503
   fault, served by the run on :4301) while the healthy insurance-dev simulation stays up on :4300.
 
+  A third service instance (port 4403) has CLAIMS_API_URL pointed at a port nothing listens on, to prove the
+  502 upstream_unavailable path (the connection fails, so no simulation member answers).
+
   Setup, then run, then tear down:
 
       scripts/dev-sim.sh start
       SERVE_PORT=4401 CLAIMS_API_URL=http://localhost:4301/claims-down scripts/dev-insurance.sh start
       SERVE_PORT=4402 PATIENTS_API_URL=http://localhost:4301/patients-down scripts/dev-insurance.sh start
+      SERVE_PORT=4403 CLAIMS_API_URL=http://localhost:4398 scripts/dev-insurance.sh start
       postman collection run "postman/collections/Insurance claims outage" \
         --simulation postman/simulations/insurance-dev-outage.sim.yaml --port 4301
-      SERVE_PORT=4401 scripts/dev-insurance.sh stop; SERVE_PORT=4402 scripts/dev-insurance.sh stop
+      SERVE_PORT=4401 scripts/dev-insurance.sh stop; SERVE_PORT=4402 scripts/dev-insurance.sh stop; SERVE_PORT=4403 scripts/dev-insurance.sh stop
       scripts/dev-sim.sh stop
 variables:
   - key: claimsDownUrl
@@ -22,6 +26,9 @@ variables:
   - key: patientsDownUrl
     value: 'http://localhost:4402'
     description: Service instance whose patients upstream is patients-down.
+  - key: claimsUnreachableUrl
+    value: 'http://localhost:4403'
+    description: Service instance whose claims upstream refuses connections.
   - key: apiKey
     value: demo-key
     description: Local dev key only (scripts/dev-insurance.sh default GATEWAY_API_KEY). Not a real credential.

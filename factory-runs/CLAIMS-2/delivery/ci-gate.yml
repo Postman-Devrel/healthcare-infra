@@ -1,0 +1,115 @@
+# Proposed file: .github/workflows/insurance-claims-gate.yml (NOT copied; needs a yes at Gate 2).
+# The same collections, dataset views, simulation and checker the author ran locally, on every pull request that
+# touches the claims route, the helpers it imports, or the checks. Each gate is its own job or step so a failure
+# says whether behavior, structure or readiness regressed. Local-only: no Postman login, no cloud write, no
+# production target (everything runs against postman/mocks stand-ins on localhost).
+# Locally checked, not an observed CI run.
+name: Insurance claims gate
+
+on:
+  pull_request:
+    paths:
+      - "frontend/api/insurance/**"
+      - "frontend/api/_lib/**"
+      - "postman/collections/Insurance claims*/**"
+      - "postman/datasets/**"
+      - "postman/mocks/hc-claims-cases/**"
+      - "postman/mocks/hc-claims-submission/**"
+      - "postman/mocks/hc-patients/**"
+      - "postman/mocks/hc-patients-cases/**"
+      - "postman/simulations/claims-cases-dev.sim.yaml"
+      - "postman/simulations/insurance-dev*.sim.yaml"
+      - "factory/data/claim*.csv"
+      - "factory/data/caller-id-cases.csv"
+      - "scripts/check-claims-cases.mjs"
+      - "scripts/dev-*.sh"
+      - ".github/workflows/insurance-claims-gate.yml"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g postman-cli
+      - name: Collection lint (structure)
+        run: |
+          for c in "Insurance claims" "Insurance claims outage" "Insurance claims cases" "Insurance claims caller ids"; do
+            postman collection lint "postman/collections/$c" -f error
+          done
+
+  readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g postman-cli
+      # Baseline is 95/100 (Excellent) before and after this change; the floor stops a regression, it does not raise the bar.
+      - name: AI-readiness floor
+        run: postman collection ai-readiness "postman/collections/Insurance claims" --min-score 90
+
+  claims-route:
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g postman-cli
+      - name: Install the local host's bundler
+        run: npm ci --prefix frontend
+      - name: Cases over every row, the checker, and the caller ids
+        run: |
+          set -o pipefail
+          Y=postman/datasets/claims.dataset.yaml
+          scripts/dev-sim.sh start postman/simulations/claims-cases-dev.sim.yaml
+          scripts/dev-insurance.sh start
+          postman collection run "postman/collections/Insurance claims cases" \
+            --iteration-data-dataset $Y --iteration-data-view claim_cases --no-report-events | tee cases.log
+          node scripts/check-claims-cases.mjs | tee check.log
+          postman collection run "postman/collections/Insurance claims caller ids" \
+            --iteration-data-dataset $Y --iteration-data-view caller_id_cases --no-report-events | tee ids.log
+          scripts/dev-sim.sh clear
+          scripts/dev-insurance.sh restart
+          postman collection run "postman/collections/Insurance claims cases" \
+            --iteration-data-dataset $Y --iteration-data-view claim_extra_cases --no-report-events | tee extra.log
+          node scripts/check-claims-cases.mjs factory/data/claim-extra-cases.csv | tee extracheck.log
+      - name: Stop the local service and simulation
+        if: always()
+        run: |
+          scripts/dev-insurance.sh stop || true
+          scripts/dev-sim.sh stop || true
+      - name: Regression collections for the route
+        run: |
+          set -o pipefail
+          scripts/dev-sim.sh start
+          scripts/dev-insurance.sh start
+          postman collection run "postman/collections/Insurance claims" --no-report-events | tee regression.log
+          SERVE_PORT=4401 CLAIMS_API_URL=http://localhost:4301/claims-down scripts/dev-insurance.sh start
+          SERVE_PORT=4402 PATIENTS_API_URL=http://localhost:4301/patients-down scripts/dev-insurance.sh start
+          SERVE_PORT=4403 CLAIMS_API_URL=http://localhost:4398 scripts/dev-insurance.sh start
+          postman collection run "postman/collections/Insurance claims outage" \
+            --simulation postman/simulations/insurance-dev-outage.sim.yaml --port 4301 --no-report-events | tee outage.log
+      - name: Stop everything started
+        if: always()
+        run: |
+          for p in 4401 4402 4403 4400; do SERVE_PORT=$p scripts/dev-insurance.sh stop || true; done
+          scripts/dev-sim.sh stop || true
+      - name: Keep the run logs (counts and verdicts; no secrets)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: insurance-claims-gate-logs
+          path: |
+            cases.log
+            check.log
+            ids.log
+            extra.log
+            extracheck.log
+            regression.log
+            outage.log

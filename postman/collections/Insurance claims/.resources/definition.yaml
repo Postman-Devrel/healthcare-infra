@@ -20,6 +20,9 @@ variables:
   - key: apiKey
     value: demo-key
     description: Local dev key only (scripts/dev-insurance.sh default GATEWAY_API_KEY). Not a real credential.
+  - key: simUrl
+    value: 'http://localhost:4300'
+    description: Simulation (routeKeys claims and patients), used by the stand-in controls that call a stand-in directly.
   - key: claim_id
     value: '1'
   - key: unknown_claim_id

@@ -1,0 +1,18 @@
+$kind: http-request
+description: Control - the claims stand-in refuses a wrong key.
+method: GET
+url: '{{simUrl}}/claims/api/claims_submission/1'
+order: 5100
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: not-the-key
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('stand-in answers 401 unauthorized in the standard error shape', () => {
+        pm.response.to.have.status(401);
+        pm.expect(pm.response.json().error.code).to.eql('unauthorized');
+      });

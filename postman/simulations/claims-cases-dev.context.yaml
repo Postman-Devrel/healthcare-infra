@@ -1,0 +1,58 @@
+purpose:
+  stands_in_for: claims-submission-service (hc-claims-cases, new) and patients-service (hc-patients-cases, new; the existing hc-patients is used by insurance-dev and was edited in rework 1 to enforce the token)
+  unblocks: Running GET /api/insurance/claims/{id} over the 25 cases in factory/data/claim-cases.csv (claims answers that name another claim or are malformed), the 10 caller-id cases and the 13 extra cases (patient hop, patient_id shapes, status and amount shapes).
+assumptions:
+  - id: claims-service-can-answer-another-claim
+    status: unknown
+    claim: claims-submission-service can answer GET /api/claims_submission/{id} with a claim whose id differs from the one requested, or with a body that is not a single claim object.
+    reason: The ticket describes this as a risk and the cases in claim-cases.csv encode it. hc-claims-cases returns each case's body verbatim, so a passing run shows how the route behaves if it happens, not that it does.
+    verification: On 2026-12-16 the 25-case run and the guard-removal runs exercised each shape against the route (factory-runs/CLAIMS-2/runs/). The real service was not called.
+    source: factory/data/claim-cases.csv; postman/mocks/hc-claims-cases/default.js; factory-runs/CLAIMS-2/runs/02-passing-45abed9.md
+    updated_at: "2026-12-16"
+  - id: bearer-failures-are-401-unauthorized
+    status: supported
+    claim: A missing or wrong bearer token is 401 unauthorized at the gateway helper (frontend/api/_lib/auth.ts) and at hc-patients and hc-claims-submission (insurance-dev), as the documented contract and S7 say. Not shown for hc-claims-cases and hc-patients-cases.
+    reason: The contract example for claims_submission documents only 401 unauthorized. The helper returned 403 forbidden for a wrong token until round 1 of the CLAIMS-2 rework; it now returns 401. Supported for the helper and the stand-ins as run; the real claims and patients services were not sent a wrong key.
+    verification: On 2026-12-16 the Insurance claims collection sent a wrong token to the route (401) and called both insurance-dev stand-ins directly with no key (401), a wrong key (401) and the right key (200 control). The route's wrong-token request returned 403 before the helper patch.
+    source: frontend/api/_lib/auth.ts:15-17; postman/collections/Insurance claims/Get claim with wrong token.request.yaml; postman/collections/Insurance claims/Stand-in control claims without key.request.yaml
+    updated_at: "2026-12-16"
+  - id: claims-404-shape
+    status: unknown
+    claim: An unknown claim id is a 404 with error.code not_found, and the route turns it into its own 404.
+    reason: The shape comes from the existing hc-claims-submission stand-in and the Insurance claims collection; the real service was not asked.
+    verification: Case unknown-claim (id 105) returned 404 not_found from the route on the final commit.
+    source: postman/mocks/hc-claims-cases/default.js; postman/collections/Insurance claims/Get unknown claim.request.yaml
+    updated_at: "2026-12-16"
+  - id: patients-stand-ins-enforce-the-token
+    status: supported
+    claim: hc-patients (insurance-dev) and hc-patients-cases (claims-cases-dev) refuse a request with no key or a wrong key with 401 unauthorized.
+    reason: hc-patients had no Authorization handling, so every run against it passed with any key; the CLAIMS-2 rework added the check. hc-patients-cases was written with it. Only hc-patients is exercised directly (no key 401, right key 200); hc-patients-cases is not.
+    verification: On 2026-12-16 the Insurance claims collection called hc-patients directly with no key (401) and the right key (200). hc-patients-cases and hc-claims-cases were not called directly without a key.
+    source: postman/mocks/hc-patients/default.js; postman/mocks/hc-patients-cases/default.js; postman/collections/Insurance claims/Stand-in control patients without key.request.yaml
+    updated_at: "2026-12-16"
+  - id: patients-service-answers-the-patient-asked-for
+    status: unknown
+    claim: patients-service answers GET /api/patients/{patient_id} with the patient whose id was asked for, with string names.
+    reason: The route checks it (acceptPatient). hc-patients-cases answers another patient (901), non-string names (902), an array (904) and an unknown patient (903) to prove the route rejects them; whether the real service can answer so is not known.
+    verification: On 2026-12-16 the claim_extra_cases view (13 rows) sent the route each of those answers. All were rejected with 502 naming patients-service, with no patient identifier in the response or the log line.
+    source: frontend/api/insurance/claims/[id].ts (acceptPatient); postman/mocks/hc-patients-cases/default.js; factory/data/claim-extra-cases.csv
+    updated_at: "2026-12-16"
+  - id: claims-service-can-answer-a-malformed-patient-reference
+    status: unknown
+    claim: claims-submission-service can return a claim whose patient_id is missing, a boolean, a float, an exponent string or a path fragment.
+    reason: Nothing shows the real service does. The route treats those as malformed (502, claims-submission-service) so a value from the claim never reaches a URL path.
+    verification: On 2026-12-16 claim_extra_cases rows claim-patient-id-* returned 502 with no patients call (the call log shows none).
+    source: factory/data/claim-extra-cases.csv; frontend/api/insurance/claims/[id].ts (isPatientRef)
+    updated_at: "2026-12-16"
+  - id: real-claims-service-field-types
+    status: unknown
+    claim: The real claims-submission-service returns id as a JSON number, amount as a JSON number, status as a non-empty string and patient_id as a number or a decimal string.
+    reason: The route answers 502 for every claim if any of these is false (for example a numeric column serialized as a string). The only evidence is the documented 200 example, which shows amount 150.0.
+    verification: Not checked against the real service. Would be settled by one GET of a known claim on the deployed gateway and a look at the field types, or by the owner's published contract.
+    source: postman/collections/healthcare-org gateway/BILLING-RCM/claims_submission/.resources/Get claims_submission by id.resources/examples/200 OK.example.yaml; frontend/api/insurance/claims/[id].ts (acceptClaim, isPatientRef)
+    updated_at: "2026-12-16"
+fingerprints:
+  - id: claims-2-rework-1
+    date: "2026-12-16"
+    commit: b9c7cc5c566b9b8ea92b1c6255c1b3dc8a040cc1 (route, helpers and stand-ins unchanged since; the run files and this file landed in the next commit)
+    cli: 1.102.0

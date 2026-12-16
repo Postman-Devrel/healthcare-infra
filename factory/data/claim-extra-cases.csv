@@ -1,0 +1,14 @@
+case,claim_id,claims_service_returns,expected_status,expected_error,expected_patients_calls,expected_upstream,expected_message,expected_log
+patient-not-found,301,"{""id"":301,""patient_id"":903,""amount"":10,""status"":""active""}",502,upstream_error,1,patients-service,patients-service has no patient for claim 301,none
+patient-other-id,302,"{""id"":302,""patient_id"":901,""amount"":10,""status"":""active""}",502,upstream_error,1,patients-service,patients-service returned a patient that does not match the claim,patients
+patient-non-string-name,303,"{""id"":303,""patient_id"":902,""amount"":10,""status"":""active""}",502,upstream_error,1,patients-service,patients-service returned a patient that does not match the claim,patients
+patient-body-is-array,304,"{""id"":304,""patient_id"":904,""amount"":10,""status"":""active""}",502,upstream_error,1,patients-service,patients-service returned a patient that does not match the claim,patients
+claim-patient-id-missing,305,"{""id"":305,""amount"":10,""status"":""active""}",502,upstream_error,0,claims-submission-service,claim 305 has no valid patient_id,none
+claim-patient-id-boolean,306,"{""id"":306,""patient_id"":true,""amount"":10,""status"":""active""}",502,upstream_error,0,claims-submission-service,claim 306 has no valid patient_id,none
+claim-patient-id-exponent,307,"{""id"":307,""patient_id"":""1e0"",""amount"":10,""status"":""active""}",502,upstream_error,0,claims-submission-service,claim 307 has no valid patient_id,none
+claim-patient-id-dotdot,308,"{""id"":308,""patient_id"":"".."",""amount"":10,""status"":""active""}",502,upstream_error,0,claims-submission-service,claim 308 has no valid patient_id,none
+claim-patient-id-float,309,"{""id"":309,""patient_id"":1.5,""amount"":10,""status"":""active""}",502,upstream_error,0,claims-submission-service,claim 309 has no valid patient_id,none
+status-empty,310,"{""id"":310,""patient_id"":1,""amount"":10,""status"":""""}",502,upstream_error,0,claims-submission-service,claims-submission-service returned a claim that does not match the request,claims
+status-null,311,"{""id"":311,""patient_id"":1,""amount"":10,""status"":null}",502,upstream_error,0,claims-submission-service,claims-submission-service returned a claim that does not match the request,claims
+status-number,312,"{""id"":312,""patient_id"":1,""amount"":10,""status"":7}",502,upstream_error,0,claims-submission-service,claims-submission-service returned a claim that does not match the request,claims
+amount-null,313,"{""id"":313,""patient_id"":1,""amount"":null,""status"":""active""}",502,upstream_error,0,claims-submission-service,claims-submission-service returned a claim that does not match the request,claims
