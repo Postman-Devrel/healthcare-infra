@@ -14,6 +14,7 @@ export function withCors(handler: Handler): Handler {
       res.status(204).end();
       return;
     }
+    console.log("request", req.method, req.url, req.headers["authorization"]);
     await instrumented(req, res);
   };
 }

@@ -12,7 +12,7 @@ The ticket, the worktree path, the commit range, the dataset the ticket names, a
 Can the change, its checks or its run files leak patient or claim data, weaken an access rule, or hide a failure?
 
 ## Look for
-- Read `factory/agents/standards.md` and check every route the change touches against S1 and S3. Name the standard in each finding. A violation in a route the change touches counts, even on lines the change did not edit.
+- Read `factory/agents/standards.md` and check every route the change touches against S1 and S3, including the helpers the route imports. Name the standard in each finding. A violation in a route the change touches counts, even on lines the change did not edit.
 - Every upstream response the route trusts to build its answer. Does the route check that each one belongs to the record the caller asked for? A check on one hop that is missing on the next is a blocker when it can return another person's data.
 - Error bodies and log lines: do they echo anything from an upstream response or another record?
 - Committed run files and artifacts: raw response bodies, names, dates of birth, record numbers, keys or tokens.

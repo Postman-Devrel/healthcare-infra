@@ -22,8 +22,9 @@ Intent in, validated change out. Eight stations. A person decides at two gates, 
 - After a round, run stations 5 and 6 again on the new final commit. The second review shows what the lens now says about the patch.
 - Each round is recorded: what failed, what changed, which commit.
 - Out of rounds: stop and report INCOMPLETE with the reason.
-- A fix outside the ticket's scope is not a rework round. It goes to a person.
-- A violation of `agents/standards.md` in a route the change touches is in scope. It is a blocker or a gap as the standard says.
+- The build stays inside the ticket's scope and does not edit shared helpers or existing stand-ins. The lenses review the route, every file it imports and every stand-in and collection a check in this run uses, so they can find a violation the build did not touch.
+- A blocker the lenses find in those files is a rework round even though it is outside the ticket's scope, and the scope grows by that finding only. A gap or a note outside the scope goes to a person.
+- Before each rework patch, load the Postman skill for the kind of fix: checks and collections `postman:api-testing`, stand-ins `postman:api-mocking` and `postman:api-simulation`, keys and logs `postman:variables`. Say which skill was loaded in the `Rework round` message.
 
 ## Label the Postman jobs
 
@@ -65,7 +66,11 @@ A change is not ready for a person without these:
 
 - Gate 1: the go on the brief, and the answers to its decisions.
 - Anything beyond the ticket's scope.
-- Gate 2: opening a PR, commenting on the ticket, pushing, and any write to the Postman cloud (creating a monitor or mock, pushing a collection or simulation, publishing docs).
+- Gate 2: opening a PR, commenting on the ticket, pushing, copying the CI gate into `.github/workflows/`, and any write to the Postman cloud (creating a monitor or mock, pushing a collection or simulation, publishing docs).
+
+## After Gate 2
+
+Do only what the person said yes to. For a yes to the CI file: load `postman:ci-integration`, check the gate file against it and the Postman CLI, fix what it flags, copy it into `.github/workflows/`, and commit it on the branch. For a yes to push or a PR: push the branch and open a draft PR whose body is the evidence file. Report each step.
 
 ## How work is assigned
 

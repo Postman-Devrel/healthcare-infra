@@ -4,6 +4,10 @@
 
 The cases to cover are in `factory/data/claim-cases.csv`: 25 cases, each with the id requested, what the claims service returns, and the expected status. The checks run over every row, not a hand-picked few.
 
+## Scope
+
+The route, and new checks, datasets and stand-ins for these cases. Shared helpers and the existing stand-ins are not part of this ticket.
+
 ## Acceptance criteria
 1. If the claims service answers with a different claim than the one requested, the route returns 502 `upstream_error` naming `claims-submission-service`, and the response contains nothing from the other claim.
 2. A claims response that is not a single object, or whose `id` is missing, null or not a positive integer, or whose `amount` is not a number, or whose `status` is missing, is rejected the same way.

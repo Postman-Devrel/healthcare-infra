@@ -13,6 +13,6 @@ export function requireApiKey(req: VercelRequest): void {
   }
   const token = auth.slice(7).trim();
   if (token !== expected) {
-    throw new HttpError(401, "unauthorized", "invalid bearer token");
+    throw new HttpError(403, "forbidden", "invalid bearer token");
   }
 }

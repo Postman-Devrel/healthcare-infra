@@ -12,7 +12,7 @@ The ticket, the worktree path, the commit range, the dataset the ticket names, a
 Do the status codes, body shapes and check order that the ticket did not change still hold, and does the change do exactly what the ticket says and nothing else?
 
 ## Look for
-- Read `factory/agents/standards.md` and check every route the change touches against S2, S5 and S6. Name the standard in each finding.
+- Read `factory/agents/standards.md` and check every route the change touches against S2, S5, S6 and S7. Name the standard in each finding.
 - How the route reads the caller's input: values the number parser accepts that are not plain decimal ids (exponent, hex, spaces, a plus sign, leading zeros), and ids at the limits of a number.
 - The order of the route's steps (authentication, method, id validation, upstream calls) and whether the change moved it.
 - Behavior that changed outside the ticket's wording, even if the change is sensible.
