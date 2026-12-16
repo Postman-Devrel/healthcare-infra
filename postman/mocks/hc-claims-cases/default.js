@@ -1,9 +1,9 @@
 /**
  * Stand-in for claims-submission-service for CLAIMS-2: answers GET /api/claims_submission/:id with the
- * body each case in factory/data/claim-cases.csv says the service returns, verbatim and not
+ * body each case in factory/data/claim-cases.csv and claim-extra-cases.csv say the service returns, verbatim and not
  * validated, so the route under test sees mismatched and malformed claims.
  * Seeds are inline (a mock server runs one file); regenerate them from the CSV if the CSV changes.
- * Authentication mirrors the gateway helper (frontend/api/_lib/auth.ts) and the error shape is the real one.
+ * Authentication is the gateway's (frontend/api/_lib/auth.ts): no key or a wrong key is 401 unauthorized.
  */
 const http = require('http');
 const SEED = {
@@ -28,7 +28,20 @@ const SEED = {
   "214": "false",
   "215": "{\"id\":215,\"patient_id\":1,\"status\":\"active\"}",
   "216": "{\"id\":216,\"patient_id\":1,\"amount\":\"150\",\"status\":\"active\"}",
-  "217": "{\"id\":217,\"patient_id\":1,\"amount\":150}"
+  "217": "{\"id\":217,\"patient_id\":1,\"amount\":150}",
+  "301": "{\"id\":301,\"patient_id\":903,\"amount\":10,\"status\":\"active\"}",
+  "302": "{\"id\":302,\"patient_id\":901,\"amount\":10,\"status\":\"active\"}",
+  "303": "{\"id\":303,\"patient_id\":902,\"amount\":10,\"status\":\"active\"}",
+  "304": "{\"id\":304,\"patient_id\":904,\"amount\":10,\"status\":\"active\"}",
+  "305": "{\"id\":305,\"amount\":10,\"status\":\"active\"}",
+  "306": "{\"id\":306,\"patient_id\":true,\"amount\":10,\"status\":\"active\"}",
+  "307": "{\"id\":307,\"patient_id\":\"1e0\",\"amount\":10,\"status\":\"active\"}",
+  "308": "{\"id\":308,\"patient_id\":\"..\",\"amount\":10,\"status\":\"active\"}",
+  "309": "{\"id\":309,\"patient_id\":1.5,\"amount\":10,\"status\":\"active\"}",
+  "310": "{\"id\":310,\"patient_id\":1,\"amount\":10,\"status\":\"\"}",
+  "311": "{\"id\":311,\"patient_id\":1,\"amount\":10,\"status\":null}",
+  "312": "{\"id\":312,\"patient_id\":1,\"amount\":10,\"status\":7}",
+  "313": "{\"id\":313,\"patient_id\":1,\"amount\":null,\"status\":\"active\"}"
 };
 const PORT = process.env.PORT || 4199;
 const KEY = process.env.GATEWAY_API_KEY || 'demo-key';
@@ -47,8 +60,8 @@ const server = http.createServer((req, res) => {
   if (!m) return error(res, 404, 'not_found', 'no such route');
 
   const auth = req.headers['authorization'];
-  if (!auth || !auth.toLowerCase().startsWith('bearer ')) return error(res, 401, 'unauthorized', 'missing bearer token');
-  if (auth.slice(7).trim() !== KEY) return error(res, 403, 'forbidden', 'invalid bearer token');
+  if (!auth || !auth.toLowerCase().startsWith('bearer ')) return error(res, 401, 'unauthorized', 'missing or invalid bearer token');
+  if (auth.slice(7).trim() !== KEY) return error(res, 401, 'unauthorized', 'missing or invalid bearer token');
 
   const id = m[1];
   if (Object.prototype.hasOwnProperty.call(SEED, id)) return send(res, 200, SEED[id]);

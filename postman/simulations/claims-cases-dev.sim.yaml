@@ -1,12 +1,13 @@
 # Upstreams for the claim cases in factory/data/claim-cases.csv (CLAIMS-2).
-# hc-claims-cases answers each claim id with the body the CSV says the claims service returns.
+# hc-claims-cases answers each claim id with the body the CSVs say the claims service returns;
+# hc-patients-cases answers patients 1 and 2 as hc-patients does and patients 901 to 904 wrongly or not at all.
 # Serve: scripts/dev-sim.sh start postman/simulations/claims-cases-dev.sim.yaml
 simulation: claims-cases-dev
 routing: path
 mocks:
-  - name: hc-patients
+  - name: hc-patients-cases
     routeKey: patients
-    path: ../mocks/hc-patients/config.yaml
+    path: ../mocks/hc-patients-cases/config.yaml
   - name: hc-claims-cases
     routeKey: claims
     path: ../mocks/hc-claims-cases/config.yaml

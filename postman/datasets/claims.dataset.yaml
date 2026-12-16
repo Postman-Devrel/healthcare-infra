@@ -21,6 +21,15 @@ sources:
       location:
         type: local_filesystem
         value: ../../factory/data/caller-id-cases.csv
+  - from: embedded_datasource
+    datasource:
+      name: extra
+      id: 6ca1447d-0455-4a3e-9682-5ff319f8924a
+      format: csv
+      source_type: static
+      location:
+        type: local_filesystem
+        value: ../../factory/data/claim-extra-cases.csv
 views:
   - from: embedded_view
     view:
@@ -32,3 +41,8 @@ views:
       name: caller_id_cases
       id: 0e11b5cf-f307-4661-b29b-5ae36749f103
       query: SELECT "case", claim_id, expected_status, expected_error FROM caller_ids
+  - from: embedded_view
+    view:
+      name: claim_extra_cases
+      id: 9139af60-3a40-4750-bb35-30f517f48f91
+      query: SELECT "case", claim_id, claims_service_returns, expected_status, expected_error, expected_patients_calls, expected_upstream, expected_message, expected_log FROM extra

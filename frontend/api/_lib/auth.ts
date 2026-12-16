@@ -9,10 +9,10 @@ export function requireApiKey(req: VercelRequest): void {
   const header = req.headers["authorization"];
   const auth = Array.isArray(header) ? header[0] : header;
   if (!auth || !auth.toLowerCase().startsWith("bearer ")) {
-    throw new HttpError(401, "unauthorized", "missing bearer token");
+    throw new HttpError(401, "unauthorized", "missing or invalid bearer token");
   }
   const token = auth.slice(7).trim();
   if (token !== expected) {
-    throw new HttpError(403, "forbidden", "invalid bearer token");
+    throw new HttpError(401, "unauthorized", "missing or invalid bearer token");
   }
 }

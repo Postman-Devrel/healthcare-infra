@@ -43,7 +43,7 @@ for (const line of fs.readFileSync(path.join(state, "sim.ndjson"), "utf8").split
   if (!line.trim()) continue;
   const event = JSON.parse(line);
   if (event.event !== "request") continue;
-  const claim = event.routeKey === "claims" && /\/api\/claims_submission\/(\d+)$/.exec(event.path);
+  const claim = event.routeKey === "claims" && /\/api\/claims_submission\/([^/]+)$/.exec(event.path);
   if (claim) {
     current = claim[1];
     claimsCalls.set(current, (claimsCalls.get(current) ?? 0) + 1);
@@ -54,7 +54,10 @@ for (const line of fs.readFileSync(path.join(state, "sim.ndjson"), "utf8").split
 
 const serveLog = fs.readFileSync(path.join(state, "serve.log"), "utf8").split("\n");
 const REJECT_LINE = /^claims-submission-service returned a different or malformed claim: requested=(\d+) returned=(\d+|invalid)$/;
+const PATIENT_REJECT_LINE = /^patients-service returned a different or malformed patient for claim (\d+)$/;
 const rejectLines = serveLog.filter((l) => l.includes("claims-submission-service returned"));
+const patientRejectLines = serveLog.filter((l) => l.includes("patients-service returned"));
+const credentialLines = serveLog.filter((l) => /bearer|authorization|demo-key/i.test(l));
 
 function expectedReturnedId(body) {
   try {
@@ -81,20 +84,33 @@ for (const c of cases) {
   if (status !== 400 && status !== 401 && claims !== 1) problems.push(`claims service called ${claims} time(s), expected 1`);
 
   const mine = rejectLines.filter((l) => l.includes(`requested=${c.claim_id} `) || l.endsWith(`requested=${c.claim_id}`));
-  if (status === 502) {
+  const minePatient = patientRejectLines.filter((l) => l.endsWith(`for claim ${c.claim_id}`));
+  const wantLog = c.expected_log || (status === 502 ? "claims" : "none");
+  if (wantLog === "claims") {
     if (mine.length !== 1) problems.push(`${mine.length} reject log lines, expected 1`);
     else {
       const m = REJECT_LINE.exec(mine[0]);
       if (!m) problems.push("reject log line has more than the requested and returned id");
       else if (m[2] !== expectedReturnedId(c.claims_service_returns)) problems.push("reject log line names the wrong returned id");
     }
-  } else if (mine.length !== 0) {
-    problems.push(`${mine.length} reject log line(s) for an answer that was accepted`);
+    if (minePatient.length !== 0) problems.push("patients reject log line on a claims reject");
+  } else if (wantLog === "patients") {
+    if (minePatient.length !== 1) problems.push(`${minePatient.length} patient reject log lines, expected 1`);
+    else if (!PATIENT_REJECT_LINE.test(minePatient[0])) problems.push("patient reject log line has more than the claim id");
+    if (mine.length !== 0) problems.push("claims reject log line on a patients reject");
+  } else if (mine.length !== 0 || minePatient.length !== 0) {
+    problems.push(`${mine.length + minePatient.length} reject log line(s) for an answer the route did not reject on identity or shape`);
   }
 
   const verdict = problems.length ? "FAIL" : "PASS";
   if (problems.length) failed++;
   console.log(`${verdict}  ${c.case.padEnd(28)} ${problems.join("; ")}`);
 }
-console.log(`\n${cases.length} cases, ${cases.length - failed} passed, ${failed} failed`);
-process.exit(failed ? 1 : 0);
+const logClean = credentialLines.length === 0;
+console.log(
+  logClean
+    ? "PASS  service log                  no line carries a credential or an Authorization header"
+    : `FAIL  service log                  ${credentialLines.length} line(s) carry a credential or an Authorization header`,
+);
+console.log(`\n${cases.length} cases, ${cases.length - failed} passed, ${failed} failed; service log ${logClean ? "clean" : "not clean"}`);
+process.exit(failed || !logClean ? 1 : 0);

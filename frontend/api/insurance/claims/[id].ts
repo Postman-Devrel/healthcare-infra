@@ -19,7 +19,7 @@ function baseUrl(up: Upstream): string {
   return base.replace(/\/+$/, "");
 }
 
-const CALLER_ID = /^[1-9][0-9]*$/;
+const DECIMAL_ID = /^[1-9][0-9]*$/;
 
 type Fetched = { found: false } | { found: true; body: unknown };
 
@@ -78,8 +78,17 @@ function acceptClaim(requestedId: number, body: unknown): Record<string, unknown
   });
 }
 
-function acceptPatient(claimId: number, patientId: unknown, body: unknown): Record<string, unknown> {
-  if (isRecord(body) && body.id === Number(patientId)) return body;
+function isPatientRef(v: unknown): v is number | string {
+  if (typeof v === "number") return Number.isSafeInteger(v) && v > 0;
+  return typeof v === "string" && DECIMAL_ID.test(v) && Number.isSafeInteger(Number(v));
+}
+
+const isTextOrAbsent = (v: unknown): boolean => v === undefined || v === null || typeof v === "string";
+
+function acceptPatient(claimId: number, patientId: number | string, body: unknown): Record<string, unknown> {
+  if (isRecord(body) && body.id === Number(patientId) && isTextOrAbsent(body.first_name) && isTextOrAbsent(body.last_name)) {
+    return body;
+  }
   console.error(`${PATIENTS.name} returned a different or malformed patient for claim ${claimId}`);
   throw new HttpError(502, "upstream_error", `${PATIENTS.name} returned a patient that does not match the claim`, {
     upstream: PATIENTS.name,
@@ -93,7 +102,7 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
       throw new HttpError(405, "method_not_allowed", "only GET is supported");
     }
     const rawId = req.query.id;
-    const id = typeof rawId === "string" && CALLER_ID.test(rawId) ? Number(rawId) : NaN;
+    const id = typeof rawId === "string" && DECIMAL_ID.test(rawId) ? Number(rawId) : NaN;
     if (!Number.isSafeInteger(id)) throw new HttpError(400, "bad_id", "id must be a positive integer");
 
     const claimRes = await getJson(CLAIMS, `/api/claims_submission/${id}`);
@@ -101,14 +110,14 @@ async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
     const claim = acceptClaim(id, claimRes.body);
 
     const patientId = claim.patient_id;
-    if (patientId === undefined || patientId === null) {
-      throw new HttpError(502, "upstream_error", `claim ${id} has no patient_id`, {
+    if (!isPatientRef(patientId)) {
+      throw new HttpError(502, "upstream_error", `claim ${id} has no valid patient_id`, {
         upstream: CLAIMS.name,
       });
     }
     const patientRes = await getJson(PATIENTS, `/api/patients/${encodeURIComponent(String(patientId))}`);
     if (!patientRes.found) {
-      throw new HttpError(502, "upstream_error", `patient ${patientId} for claim ${id} was not found`, {
+      throw new HttpError(502, "upstream_error", `${PATIENTS.name} has no patient for claim ${id}`, {
         upstream: PATIENTS.name,
         status: 404,
       });
