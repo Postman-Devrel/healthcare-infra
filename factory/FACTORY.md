@@ -35,7 +35,7 @@ A lens is a reviewer with one question. It reads the code, the checks and the ru
 | Privacy and security | Can the change, its checks or its run files leak patient or claim data, or weaken an access rule? |
 | Simulation fidelity | Does the simulated world match the real service, and can every check actually fail? |
 
-A blocker goes back to the build station as a rework round, up to two. A gap or a note does not block anything. It goes in the evidence for a person to decide. The author of a change is the worst reviewer of it, so each lens has a narrow job and no write access.
+The lenses also enforce the team's engineering standards in `agents/standards.md`, on every route a change touches. A blocker goes back to the build station as a rework round, up to two. A gap or a note does not block anything. It goes in the evidence for a person to decide. The author of a change is the worst reviewer of it, so each lens has a narrow job and no write access.
 
 ## Light and dark
 

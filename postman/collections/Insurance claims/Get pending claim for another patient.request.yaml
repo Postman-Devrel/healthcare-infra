@@ -1,0 +1,18 @@
+$kind: http-request
+description: Claim 4 resolves to Tomas Eriksen, amount 1280.5, status pending.
+method: GET
+url: '{{baseUrl}}/api/insurance/claims/4'
+order: 1300
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200 with exactly the ticket shape', () => {
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.json()).to.eql({
+          insurance_id: 4,
+          patient_name: 'Tomas Eriksen',
+          amount: 1280.5,
+          status: 'pending',
+        });
+      });

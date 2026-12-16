@@ -1,0 +1,18 @@
+$kind: http-request
+description: Claim 2 resolves to Marcus Rivera, amount 420, status denied.
+method: GET
+url: '{{baseUrl}}/api/insurance/claims/2'
+order: 1100
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('200 with exactly the ticket shape', () => {
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.json()).to.eql({
+          insurance_id: 2,
+          patient_name: 'Marcus Rivera',
+          amount: 420,
+          status: 'denied',
+        });
+      });
