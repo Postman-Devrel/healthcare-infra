@@ -12,7 +12,7 @@ The ticket, the worktree path, the commit range, the simulation and stand-in fil
 Does the simulated world agree with the service and with the real contract, and can each check actually fail?
 
 ## Look for
-- Read `factory/agents/standards.md` and check the stand-ins and checks against S4 and S5. Name the standard in each finding.
+- Read `factory/agents/standards.md` and check the stand-ins and checks against S4, S5 and S6. Name the standard in each finding.
 - Compare each stand-in's error responses and authentication handling with the service's documented contract in `postman/collections/`.
 - Disagreement between a stand-in and the service about status codes, body shapes or paths.
 - What each stand-in answers that the real dependency was never shown to answer. The context file should say it is assumed.
