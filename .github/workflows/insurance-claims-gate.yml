@@ -1,4 +1,5 @@
-# Gate for GET /api/insurance/claims/{id} (CLAIMS-2). Copied from factory-runs/CLAIMS-2/delivery/ci-gate.yml after a yes at Gate 2.
+# Gate for GET /api/insurance/claims/{id} (CLAIMS-2), copied from factory-runs/CLAIMS-2/delivery/ci-gate.yml after a yes at Gate 2.
+# The same collections, dataset views, simulation and checker the author ran locally, on every pull request that
 # touches the claims route, the helpers it imports, or the checks. Each gate is its own job or step so a failure
 # says whether behavior, structure or readiness regressed. Local-only: no Postman login, no cloud write, no
 # production target (everything runs against postman/mocks stand-ins on localhost).
