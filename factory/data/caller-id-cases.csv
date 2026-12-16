@@ -1,0 +1,11 @@
+case,claim_id,expected_status,expected_error
+exponent,1e2,400,bad_id
+hex,0x10,400,bad_id
+leading-space,%205,400,bad_id
+trailing-space,5%20,400,bad_id
+plus-sign,%2B5,400,bad_id
+leading-zeros,007,400,bad_id
+beyond-safe-range,9007199254740993,400,bad_id
+negative,-1,400,bad_id
+zero,0,400,bad_id
+decimal,1.5,400,bad_id

@@ -1,0 +1,23 @@
+$kind: collection
+name: Insurance claims caller ids
+description: |-
+  GET /api/insurance/claims/{id} with an id the caller should never get through: exponent, hex, spaces, a plus sign,
+  leading zeros, beyond the safe integer range, negative, zero and a decimal. Each must return 400 bad_id.
+  One iteration per row of the caller_id_cases view in postman/datasets/claims.dataset.yaml.
+
+      scripts/dev-sim.sh start postman/simulations/claims-cases-dev.sim.yaml
+      scripts/dev-insurance.sh start
+      postman collection run "postman/collections/Insurance claims caller ids" \
+        --iteration-data-dataset postman/datasets/claims.dataset.yaml --iteration-data-view caller_id_cases
+variables:
+  - key: baseUrl
+    value: 'http://localhost:4400'
+    description: Local insurance service (scripts/dev-insurance.sh).
+  - key: apiKey
+    value: demo-key
+    description: Local dev key only (scripts/dev-insurance.sh default GATEWAY_API_KEY). Not a real credential.
+auth:
+  type: bearer
+  credentials:
+    - key: token
+      value: '{{apiKey}}'

@@ -1,0 +1,70 @@
+$kind: http-request
+description: One iteration per case. The Authorization header is empty on the missing-token case, so the route never reaches the claims service.
+method: GET
+url: '{{baseUrl}}/api/insurance/claims/{{claim_id}}'
+order: 1000
+headers:
+  - key: Authorization
+    value: '{{authHeader}}'
+  - key: Accept
+    value: application/json
+scripts:
+  - type: beforeRequest
+    language: text/javascript
+    code: |-
+      const wantsNoToken = pm.iterationData.get('expected_error') === 'unauthorized';
+      pm.variables.set('authHeader', wantsNoToken ? '' : 'Bearer ' + pm.collectionVariables.get('apiKey'));
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const name = pm.iterationData.get('case');
+      const requested = String(pm.iterationData.get('claim_id'));
+      const wantStatus = Number(pm.iterationData.get('expected_status'));
+      const wantError = pm.iterationData.get('expected_error');
+      const sent = pm.iterationData.get('claims_service_returns');
+      // Patient names the hc-patients stand-in holds for patients 1 and 2.
+      const PATIENT_NAMES = { '1': 'Jane Doe', '2': 'Marcus Rivera' };
+
+      pm.test(name + ': status ' + wantStatus, () => {
+        pm.response.to.have.status(wantStatus);
+      });
+
+      if (wantStatus === 200) {
+        pm.test(name + ': exactly insurance_id, patient_name, amount and status', () => {
+          const returned = JSON.parse(sent);
+          pm.expect(pm.response.json()).to.eql({
+            insurance_id: returned.id,
+            patient_name: PATIENT_NAMES[String(returned.patient_id)],
+            amount: returned.amount,
+            status: returned.status,
+          });
+        });
+      } else {
+        pm.test(name + ': error ' + wantError + ' in the standard error shape', () => {
+          const body = pm.response.json();
+          pm.expect(Object.keys(body)).to.eql(['error']);
+          pm.expect(body.error.code).to.eql(wantError);
+          pm.expect(body.error.message).to.be.a('string');
+        });
+      }
+
+      if (wantStatus === 502) {
+        pm.test(name + ': names claims-submission-service and carries nothing from the claim', () => {
+          const body = pm.response.json();
+          pm.expect(body.error.detail).to.eql({ upstream: 'claims-submission-service' });
+          const text = pm.response.text();
+          const seen = [];
+          const walk = (v) => {
+            if (Array.isArray(v)) return v.forEach(walk);
+            if (v && typeof v === 'object') {
+              Object.keys(v).forEach((k) => { if (k.length >= 5) seen.push(k); walk(v[k]); });
+            } else if (typeof v === 'string' && v.length >= 3 && v !== requested) {
+              seen.push(v);
+            } else if (typeof v === 'number' && String(v).length >= 3 && String(v) !== requested) {
+              seen.push(String(v));
+            }
+          };
+          walk(JSON.parse(sent));
+          seen.forEach((s) => pm.expect(text, 'response must not contain ' + JSON.stringify(s)).to.not.include(s));
+        });
+      }

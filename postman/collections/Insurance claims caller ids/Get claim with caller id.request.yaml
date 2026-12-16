@@ -1,0 +1,16 @@
+$kind: http-request
+description: The id is sent as written in the dataset row (percent-encoded where it has a space or a plus sign).
+method: GET
+url: '{{baseUrl}}/api/insurance/claims/{{claim_id}}'
+order: 1000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const name = pm.iterationData.get('case');
+      pm.test(name + ': 400 bad_id in the standard error shape', () => {
+        pm.response.to.have.status(Number(pm.iterationData.get('expected_status')));
+        const body = pm.response.json();
+        pm.expect(Object.keys(body)).to.eql(['error']);
+        pm.expect(body.error.code).to.eql(pm.iterationData.get('expected_error'));
+      });

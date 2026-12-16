@@ -1,0 +1,34 @@
+type: dataset
+name: "claims"
+id: 27d8ae89-70d8-4779-8cc5-0241b2946ea0
+data_dir: .resources
+sources:
+  - from: embedded_datasource
+    datasource:
+      name: cases
+      id: 7be0b453-781c-43f5-807b-146d0cda3c1e
+      format: csv
+      source_type: static
+      location:
+        type: local_filesystem
+        value: ../../factory/data/claim-cases.csv
+  - from: embedded_datasource
+    datasource:
+      name: caller_ids
+      id: 8f4220b9-accb-495c-b920-a36acba94b70
+      format: csv
+      source_type: static
+      location:
+        type: local_filesystem
+        value: ../../factory/data/caller-id-cases.csv
+views:
+  - from: embedded_view
+    view:
+      name: claim_cases
+      id: e3a29589-adf9-4f11-ab3c-883d28981060
+      query: SELECT "case", claim_id, claims_service_returns, expected_status, expected_error, expected_patients_calls FROM cases
+  - from: embedded_view
+    view:
+      name: caller_id_cases
+      id: 0e11b5cf-f307-4661-b29b-5ae36749f103
+      query: SELECT "case", claim_id, expected_status, expected_error FROM caller_ids

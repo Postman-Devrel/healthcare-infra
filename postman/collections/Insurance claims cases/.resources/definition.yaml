@@ -1,0 +1,22 @@
+$kind: collection
+name: Insurance claims cases
+description: |-
+  GET /api/insurance/claims/{id} over every case in factory/data/claim-cases.csv: what the claims service returns for
+  the id asked for (the same claim, another claim, or a malformed answer) and the status the route must give.
+
+  One request, one iteration per row of the claim_cases view in postman/datasets/claims.dataset.yaml. The claims
+  stand-in is hc-claims-cases (postman/simulations/claims-cases-dev.sim.yaml). Counting the patients calls and
+  reading the log line per case is scripts/check-claims-cases.mjs, which reads the simulation call log after this run.
+
+      scripts/dev-sim.sh start postman/simulations/claims-cases-dev.sim.yaml
+      scripts/dev-insurance.sh start
+      postman collection run "postman/collections/Insurance claims cases" \
+        --iteration-data-dataset postman/datasets/claims.dataset.yaml --iteration-data-view claim_cases
+      node scripts/check-claims-cases.mjs
+variables:
+  - key: baseUrl
+    value: 'http://localhost:4400'
+    description: Local insurance service (scripts/dev-insurance.sh).
+  - key: apiKey
+    value: demo-key
+    description: Local dev key only (scripts/dev-insurance.sh default GATEWAY_API_KEY). Not a real credential.
