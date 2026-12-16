@@ -32,12 +32,68 @@ assumptions:
       Copied from the error bodies in the generated mocks and from frontend/api/_lib/auth.ts, which are generated
       from the same contract as the gateway.
     verification: >
-      Not run against the real services. Probed the stand-ins directly on 2026-12-16: no token and a wrong token
-      both answer 401, an unknown id answers 404.
+      Not run against the real services. 2026-12-16: a direct request to each stand-in with no token and with a wrong
+      token answered 401, and an unknown id answered 404, in an ad hoc probe before the first run. The collection
+      run files do not record that probe; the 401 and 404 rows of the dataset exercise the route's handling of them.
     source: postman/mocks/hc-claims-submission-cases/default.js; postman/mocks/hc-patients-cases/default.js
+    updated_at: "2026-12-16"
+  - id: claims-service-returns-plain-json-numbers-and-a-string-status
+    status: unknown
+    claim: >
+      The real claims service returns a claim's id, patient_id and amount as JSON numbers and its status as a
+      non-empty string.
+    reason: >
+      The route now answers 502 for any other shape, for every real claim. The stand-in sends numbers because the
+      rows were written that way. The claims table keeps patient_id and amount in free-form jsonb, and the gateway
+      carries money as a numeric string elsewhere, so a string amount from the real service is plausible. This is the
+      largest production risk of the change and nothing here settles it.
+    verification: >
+      Not checked against the real service or its data. To settle: read claims-submission-service's serializer, or
+      GET a real non-production claim and compare types.
+    source: frontend/api/insurance/claims/[id].ts; supabase-schema.sql (claims_submission); the generated hc-claims-submission mock
+    updated_at: "2026-12-16"
+  - id: patients-service-answers-with-matching-id-and-string-or-null-names
+    status: unknown
+    claim: >
+      GET /api/patients/{id} answers with a record whose id equals the requested id (number or digit string) and
+      whose first_name and last_name are each a string or null.
+    reason: >
+      The route rejects any other answer with 502 naming patients-service. The stand-in's patients 1 and 2 follow
+      the generated hc-patients record. The answers for patients 901 (another patient's record), 902 (no names) and
+      903 (an array) are invented to make the guard fire; no real patients-service was shown to answer that way. No
+      stand-in patient has null names, so the null branch has no row.
+    verification: >
+      Stand-in and route only. The three wrong answers fire the guard in the dataset run.
+    source: postman/mocks/hc-patients-cases/default.js; frontend/api/insurance/claims/[id].ts
+    updated_at: "2026-12-16"
+  - id: stand-in-answers-not-in-the-real-contract
+    status: unknown
+    claim: >
+      Three answers the stand-ins give are not in the real contract: the claims stand-in's 501 for a row marked
+      "claims service is not called" and for an unparseable row, its 404 for an unmodeled path, and the patients
+      stand-in's 400 bad_id for a non-numeric id.
+    reason: >
+      They exist to make a wrongly routed call visible. The generated hc-patients contract documents only 401, 404
+      and 500 for GET, so the 400 is an invention; the route now sends only numeric ids, so no row reaches it.
+    verification: >
+      Read from the stand-in handlers and the generated mocks. No row relies on the 400.
+    source: postman/mocks/hc-claims-submission-cases/default.js; postman/mocks/hc-patients-cases/default.js; postman/mocks/hc-patients/default.js
+    updated_at: "2026-12-16"
+  - id: route-5xx-and-non-json-branches-not-driven-by-this-simulation
+    status: unknown
+    claim: >
+      The route's handling of an upstream 5xx and of a non-JSON 200 body is correct.
+    reason: >
+      Neither stand-in in this simulation answers a 5xx or a non-JSON body, so the dataset run never reaches those
+      branches. The separate outage collection reaches the 503 branch, and only with the committed mocks that cannot
+      start under this CLI version.
+    verification: >
+      Not exercised here. The outage collection passed 2 of 2 with temporary patched copies of the generated mocks,
+      outside the repository.
+    source: frontend/api/insurance/claims/[id].ts; postman/collections/Insurance claims outage
     updated_at: "2026-12-16"
 fingerprints:
   - id: f1
     date: "2026-12-16"
-    commit: f8609cf (worktree claims-2-factory, commit 1)
+    commit: 1ea930c (worktree claims-2-factory; route unchanged since d2ffb44)
     cli: postman 1.98.0

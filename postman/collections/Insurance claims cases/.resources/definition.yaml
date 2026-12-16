@@ -6,21 +6,25 @@ description: |-
   the patients service must not be called after a rejection.
 
   Rows come from the dataset postman/datasets/claim-cases.dataset.yaml, which reads factory/data/claim-cases.csv
-  (view all_cases, 25 rows) and factory/data/claim-guard-cases.csv (view guard_cases, 12 rows: caller ids the route
-  must refuse and bad answers from the patients hop). The stand-ins in claims-cases-dev.sim.yaml serve the same
-  CSV files, so the rows and the answers cannot drift. Each iteration resets both stand-ins, calls the route, then
-  reads what each stand-in was asked, so "patients not called" is observed, not assumed.
+  (view all_cases, 25 rows) and factory/data/claim-guard-cases.csv (view guard_cases, 14 rows: caller ids the route
+  must refuse and bad answers from the patients hop). The claims stand-in in claims-cases-dev.sim.yaml answers each
+  claim id from those same CSV files through the dataset, so the claim rows and the answers cannot drift. The patients
+  stand-in's three wrong answers (patients 901, 902, 903) are written in its handler, not in a CSV. Each iteration
+  resets both stand-ins, calls the route, then reads what each stand-in was asked, so "patients not called" is
+  observed, not assumed.
 
-  Run against the local service and simulation (no other setup):
+  Run against the local service and simulation. The collection run starts and stops the simulation itself, and
+  --dataset is what lets the claims stand-in read the cases, so do not start one separately:
 
-      scripts/dev-sim.sh start postman/simulations/claims-cases-dev.sim.yaml
       scripts/dev-insurance.sh start
-      postman collection run "postman/collections/Insurance claims cases" \
-        --iteration-data-dataset postman/datasets/claim-cases.dataset.yaml --iteration-data-view all_cases \
-        --simulation postman/simulations/claims-cases-dev.sim.yaml --port 4300
-      (and again with --iteration-data-view guard_cases)
-      node scripts/check-claims-log.mjs
-      scripts/dev-insurance.sh stop; scripts/dev-sim.sh stop
+      for view in all_cases guard_cases; do
+        postman collection run "postman/collections/Insurance claims cases" \
+          --iteration-data-dataset postman/datasets/claim-cases.dataset.yaml --iteration-data-view $view \
+          --dataset postman/datasets/claim-cases.dataset.yaml \
+          --simulation postman/simulations/claims-cases-dev.sim.yaml --port 4300
+      done
+      node scripts/check-claims-log.mjs      # reads the log of this one service start, after both views
+      scripts/dev-insurance.sh stop
 
   Every assertion name starts with the case name, so a result per case is readable in the run output.
 variables:
