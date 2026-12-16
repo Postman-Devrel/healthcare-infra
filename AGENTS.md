@@ -25,6 +25,7 @@ To send an HTTP request against a service in this repository, use `postman reque
 - This repo has a software factory in `factory/`. When asked to run a ticket through it, read `factory/FACTORY.md` and `factory/workflow.md`, then follow `factory/commands/factory-run.md`. The tickets are in `factory/tickets/`.
 - The factory's commands, skills and review-lens agents are the files in `factory/commands/`, `factory/skills/` and `factory/agents/`. Use them. Do not improvise a different workflow.
 - A person decides at two gates: the go on the brief, and anything that pushes, opens a PR, comments on a ticket or writes to the Postman cloud.
+- The factory runs with Claude Code and the Postman plugin skills only. Do not load `forge-delegate` or hand any station to another agent tool. Read, search, run and edit with Claude Code directly, and run the three review lenses as Claude Code subagents.
 
 ## Local development
 - This repo runs as one app. The service fleet listed in `registry.yaml` is not deployed, so do not try to run other services (`run.sh` and `docker-compose.yml` will not work). Test against Postman simulations in `postman/simulations/` instead.
